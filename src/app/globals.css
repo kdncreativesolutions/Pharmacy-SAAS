@@ -10,6 +10,14 @@ body {
   font-family: "Inter", "Noto Sans Devanagari", system-ui, sans-serif;
 }
 
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 /* Print styling for Counter QR Poster Modal */
 @media print {
   body * {

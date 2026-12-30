@@ -50,20 +50,22 @@ function parsePrice(val: string | undefined): number {
 }
 
 function inferStatus(rawStatus: string | undefined, rawQty: string | undefined): MedicineStatus {
-  if (rawStatus) {
+  if (rawStatus !== undefined && rawStatus.trim() !== "") {
     const s = rawStatus.toLowerCase().trim();
-    if (s.includes("out") || s === "0" || s === "no" || s === "absent") {
+    if (s === "out of stock" || s === "out" || s === "oos" || s === "no" || s === "absent" || s === "0" || s.includes("out of stock")) {
       return "Out of Stock";
     }
-    if (s.includes("low") || s.includes("less") || s.includes("limited")) {
+    if (s === "low stock" || s === "low" || s === "less" || s === "limited" || s.includes("low stock")) {
       return "Low Stock";
     }
-    if (s.includes("avail") || s.includes("in stock") || s === "yes" || s === "ok") {
+    if (s === "available" || s === "in stock" || s === "instock" || s === "yes" || s === "ok" || s === "avail") {
       return "Available";
     }
+    // Unrecognized / invalid status text in Excel -> show "-"
+    return "-";
   }
 
-  if (rawQty !== undefined && rawQty !== "") {
+  if (rawQty !== undefined && rawQty.trim() !== "") {
     const qty = parseFloat(rawQty.replace(/[^0-9.-]/g, ""));
     if (Number.isFinite(qty)) {
       if (qty <= 0) return "Out of Stock";
@@ -72,7 +74,8 @@ function inferStatus(rawStatus: string | undefined, rawQty: string | undefined):
     }
   }
 
-  return "Available";
+  // Missing / blank status in Excel -> show "-"
+  return "-";
 }
 
 /**

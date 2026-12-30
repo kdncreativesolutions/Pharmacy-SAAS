@@ -10,7 +10,9 @@ const createShopSchema = z.object({
   city: z.string().max(80).optional(),
   district: z.string().max(80).optional(),
   shop_type: z.enum(["retail", "hospital"]).default("retail"),
-  template: z.enum(["emerald", "navy", "minimal"]).default("emerald"),
+  template: z
+    .enum(["emerald", "navy", "teal", "saffron", "indigo", "minimal"])
+    .default("emerald"),
   plan_tier: z.enum(["budget", "starter", "autosync", "enterprise"]).default("autosync"),
   form_20: z.string().min(2).max(80),
   form_21: z.string().min(2).max(80),
@@ -22,6 +24,8 @@ const createShopSchema = z.object({
   pharmacist_qual: z.string().max(80).optional(),
   uppc_reg_no: z.string().min(2).max(60),
   portal_pin: z.string().min(4).max(10).optional(),
+  renewal_date: z.string().optional(),
+  subscription_status: z.enum(["active", "grace", "suspended"]).optional(),
   seed_medicines: z.boolean().optional(),
 });
 

@@ -24,7 +24,8 @@ interface PortalClientProps {
 const NEXT_STATUS: Record<MedicineStatus, MedicineStatus> = {
   Available: "Low Stock",
   "Low Stock": "Out of Stock",
-  "Out of Stock": "Available",
+  "Out of Stock": "-",
+  "-": "Available",
 };
 
 export function PortalClient({
@@ -243,7 +244,9 @@ export function PortalClient({
                   ? "bg-emerald-100 text-emerald-800 border-emerald-200"
                   : m.status === "Low Stock"
                     ? "bg-amber-100 text-amber-800 border-amber-200"
-                    : "bg-rose-100 text-rose-800 border-rose-200";
+                    : m.status === "Out of Stock"
+                      ? "bg-rose-100 text-rose-800 border-rose-200"
+                      : "bg-slate-100 text-slate-600 border-slate-300";
               return (
                 <div
                   key={m.id}

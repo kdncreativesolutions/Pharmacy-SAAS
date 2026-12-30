@@ -10,7 +10,9 @@ const createMedSchema = z.object({
   ptr: z.coerce.number().min(0).optional(),
   ptc: z.coerce.number().min(0).optional(),
   mrp: z.coerce.number().min(0).optional(),
-  status: z.enum(["Available", "Low Stock", "Out of Stock"]).default("Available"),
+  status: z
+    .enum(["Available", "Low Stock", "Out of Stock", "-"])
+    .default("Available"),
 });
 
 export async function GET(

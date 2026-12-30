@@ -2,42 +2,59 @@ import { NextRequest, NextResponse } from "next/server";
 import QRCode from "qrcode";
 
 export async function GET(req: NextRequest) {
-  const url = req.nextUrl.searchParams.get("url");
-  const format = (req.nextUrl.searchParams.get("format") || "svg").toLowerCase();
+  const rawUrl = (req.nextUrl.searchParams.get("url") || "").trim();
+  const format = (req.nextUrl.searchParams.get("format") || "png").toLowerCase();
 
-  if (!url || (!url.startsWith("http://") && !url.startsWith("https://"))) {
-    return NextResponse.json({ error: "Valid http/https url parameter is required" }, { status: 400 });
+  if (!rawUrl || (!rawUrl.startsWith("http://") && !rawUrl.startsWith("https://"))) {
+    return NextResponse.json(
+      { error: "Valid http/https url parameter is required" },
+      { status: 400 }
+    );
+  }
+
+  // Validate URL syntax strictly before encoding
+  let targetUrl: string;
+  try {
+    targetUrl = new URL(rawUrl).toString();
+  } catch {
+    return NextResponse.json({ error: "Malformed URL" }, { status: 400 });
   }
 
   try {
-    if (format === "png") {
-      const buffer = await QRCode.toBuffer(url, {
-        width: 512,
-        margin: 2,
+    if (format === "svg") {
+      const svg = await QRCode.toString(targetUrl, {
+        type: "svg",
+        errorCorrectionLevel: "M",
+        width: 360,
+        margin: 3,
         color: { dark: "#0f172a", light: "#ffffff" },
       });
-      return new NextResponse(new Uint8Array(buffer), {
+
+      return new NextResponse(svg, {
         headers: {
-          "Content-Type": "image/png",
-          "Cache-Control": "public, max-age=3600",
+          "Content-Type": "image/svg+xml; charset=utf-8",
+          "Cache-Control": "public, max-age=300",
         },
       });
     }
 
-    const svg = await QRCode.toString(url, {
-      type: "svg",
-      width: 320,
-      margin: 1,
+    const buffer = await QRCode.toBuffer(targetUrl, {
+      errorCorrectionLevel: "M",
+      width: 600,
+      margin: 3,
       color: { dark: "#0f172a", light: "#ffffff" },
     });
 
-    return new NextResponse(svg, {
+    return new NextResponse(new Uint8Array(buffer), {
       headers: {
-        "Content-Type": "image/svg+xml; charset=utf-8",
-        "Cache-Control": "public, max-age=3600",
+        "Content-Type": "image/png",
+        "Cache-Control": "public, max-age=300",
       },
     });
   } catch {
-    return NextResponse.json({ error: "Failed to generate QR code" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to generate QR code" },
+      { status: 500 }
+    );
   }
 }

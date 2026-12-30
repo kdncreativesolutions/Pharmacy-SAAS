@@ -160,11 +160,30 @@ export function formatIndianDate(isoOrDate: string | Date): string {
   });
 }
 
-export function getShopPublicUrl(slug: string, customDomain?: string | null): string {
+export const AGENCY_WHATSAPP_NUMBER =
+  (process.env.NEXT_PUBLIC_AGENCY_WHATSAPP || "919427180139").replace(/\D/g, "");
+export const AGENCY_WHATSAPP_DISPLAY = "+91 94271 80139";
+
+export function buildAgencyWhatsAppUrl(customMessage?: string): string {
+  const msg =
+    customMessage ||
+    "Namaste! I want to create my UP FSDA compliant pharmacy website and Counter QR code.";
+  return `https://wa.me/${AGENCY_WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
+}
+
+export function getShopPublicUrl(
+  slug: string,
+  customDomain?: string | null,
+  originOverride?: string | null
+): string {
   if (customDomain && customDomain.trim()) {
-    return `https://${customDomain.trim()}`;
+    return `https://${customDomain.trim().replace(/^https?:\/\//, "")}`;
   }
-  const base = (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(/\/$/, "");
+  const base = (
+    originOverride ||
+    process.env.NEXT_PUBLIC_APP_URL ||
+    "http://localhost:3000"
+  ).replace(/\/$/, "");
   return `${base}/${slug}`;
 }
 

@@ -1,10 +1,12 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import Link from "next/link";
 import {
-  ArrowLeft,
+  Clock,
   FileText,
+  MapPin,
+  Phone,
+  Pill,
   QrCode,
   Search,
   ShieldCheck,
@@ -12,33 +14,32 @@ import {
 } from "lucide-react";
 import { formatIndianDate } from "@/lib/defaults";
 import { getDict } from "@/lib/i18n";
-import type { Lang, Medicine, PublicShop, ShopTemplate, ShopType } from "@/lib/types";
+import { getShopTheme } from "@/lib/themes";
+import type { Lang, Medicine, PublicShop } from "@/lib/types";
 import { QrPosterModal } from "./QrPosterModal";
 
 interface ShopPortalViewProps {
   shop: PublicShop;
   initialMedicines: Medicine[];
   liveUrl: string;
-  subdomainUrl: string;
-  showControlBar?: boolean;
+  displayUrl?: string;
 }
 
 export function ShopPortalView({
   shop,
   initialMedicines,
   liveUrl,
-  subdomainUrl,
-  showControlBar = false,
+  displayUrl,
 }: ShopPortalViewProps) {
   const [lang, setLang] = useState<Lang>("en");
-  const [template, setTemplate] = useState<ShopTemplate>(shop.template);
-  const [mode, setMode] = useState<ShopType>(shop.shop_type);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [qrOpen, setQrOpen] = useState(false);
 
   const t = getDict(lang);
-  const isHospital = mode === "hospital";
+  // Color theme is strictly controlled from the Master Admin Panel (never exposed to public)
+  const theme = getShopTheme(shop.template);
+  const isHospital = shop.shop_type === "hospital";
 
   const filteredMedicines = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -53,36 +54,10 @@ export function ShopPortalView({
     });
   }, [initialMedicines, search, statusFilter]);
 
-  let wrapperClass =
-    "rounded-3xl overflow-hidden border shadow-lg bg-white border-slate-200";
-  let headerClass =
-    "bg-gradient-to-r from-emerald-800 to-emerald-700 text-white p-6 sm:p-8";
-  let badgeClass = "bg-white/15 text-emerald-50 border border-white/25";
-  let cardClass = "bg-white rounded-2xl border border-slate-200 p-5 shadow-sm";
-  let accentText = "text-emerald-700";
-
-  if (template === "navy") {
-    wrapperClass =
-      "rounded-2xl overflow-hidden border-2 shadow-lg bg-slate-50 border-slate-300";
-    headerClass =
-      "bg-slate-900 text-white p-6 sm:p-8 border-b-4 border-sky-500";
-    badgeClass = "bg-sky-500/20 text-sky-200 border border-sky-400/30";
-    cardClass = "bg-white rounded-xl border border-slate-300 p-5 shadow-sm";
-    accentText = "text-slate-900";
-  } else if (template === "minimal") {
-    wrapperClass =
-      "rounded-xl overflow-hidden border-2 bg-white border-slate-900";
-    headerClass =
-      "bg-white text-slate-900 p-5 sm:p-6 border-b-2 border-slate-900";
-    badgeClass = "bg-slate-100 text-slate-800 border border-slate-300";
-    cardClass = "bg-white rounded-lg border border-slate-300 p-4";
-    accentText = "text-slate-900";
-  }
-
   function renderStatusBadge(status: Medicine["status"]) {
     if (status === "Available") {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 whitespace-nowrap">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
           {t.statusAvailable}
         </span>
@@ -90,111 +65,77 @@ export function ShopPortalView({
     }
     if (status === "Low Stock") {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">
           <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
           {t.statusLow}
         </span>
       );
     }
+    if (status === "Out of Stock") {
+      return (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-800 border border-rose-200 whitespace-nowrap">
+          <span className="w-1.5 h-1.5 rounded-full bg-rose-600" />
+          {t.statusOut}
+        </span>
+      );
+    }
     return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200">
-        <span className="w-1.5 h-1.5 rounded-full bg-rose-600" />
-        {t.statusOut}
+      <span className="inline-flex items-center justify-center px-3 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-500 border border-slate-200 min-w-[2.5rem]">
+        -
       </span>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-12">
-      {/* Compact Sticky Top Bar (Language + Counter QR + Optional Preview Switchers) */}
-      <div className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-emerald-700 transition"
+    <div
+      className={`min-h-screen flex flex-col ${theme.pageBg}`}
+      style={{ backgroundColor: theme.swatchBg }}
+    >
+      {/* Clean Minimal Top Bar (Store Name + Language Toggle + Counter QR ONLY — no theme controls) */}
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/80 shadow-sm">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <div
+              className={`w-8 h-8 rounded-lg text-white flex items-center justify-center shrink-0 ${theme.accentBg}`}
+              style={{ backgroundColor: theme.swatchPrimary, color: "#ffffff" }}
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              MedVerify UP
-            </Link>
-            <span className="hidden sm:inline text-slate-300">|</span>
-            <span className="hidden sm:inline text-xs font-mono text-slate-500">
-              /{shop.slug}
+              <Pill className="w-4 h-4" />
+            </div>
+            <span className="font-bold text-slate-900 text-sm truncate">
+              {shop.name}
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {showControlBar && (
-              <>
-                <div className="hidden md:inline-flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-200 text-[11px]">
-                  {(
-                    [
-                      ["emerald", "Emerald"],
-                      ["navy", "Navy"],
-                      ["minimal", "4G Minimal"],
-                    ] as const
-                  ).map(([val, label]) => (
-                    <button
-                      key={val}
-                      type="button"
-                      onClick={() => setTemplate(val)}
-                      className={`px-2 py-1 rounded-md font-semibold transition ${
-                        template === val
-                          ? "bg-white text-emerald-800 shadow-sm"
-                          : "text-slate-600 hover:text-slate-900"
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="hidden sm:inline-flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-200 text-[11px]">
-                  <button
-                    type="button"
-                    onClick={() => setMode("retail")}
-                    className={`px-2 py-1 rounded-md font-semibold transition ${
-                      mode === "retail"
-                        ? "bg-white text-emerald-800 shadow-sm"
-                        : "text-slate-600 hover:text-slate-900"
-                    }`}
-                  >
-                    Retail
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMode("hospital")}
-                    className={`px-2 py-1 rounded-md font-semibold transition ${
-                      mode === "hospital"
-                        ? "bg-white text-emerald-800 shadow-sm"
-                        : "text-slate-600 hover:text-slate-900"
-                    }`}
-                  >
-                    Hospital PTR/PTC
-                  </button>
-                </div>
-              </>
-            )}
-
-            {/* Hindi / English Toggle */}
+          <div className="flex items-center gap-2 shrink-0">
+            {/* Hindi / English Switcher */}
             <div className="inline-flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-200 text-xs">
               <button
                 type="button"
                 onClick={() => setLang("en")}
+                style={
+                  lang === "en"
+                    ? { backgroundColor: theme.swatchPrimary, color: "#ffffff" }
+                    : undefined
+                }
                 className={`px-2.5 py-1 rounded-md font-semibold transition ${
                   lang === "en"
-                    ? "bg-emerald-700 text-white shadow-sm"
+                    ? `${theme.accentBg} text-white shadow-sm`
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                English
+                EN
               </button>
               <button
                 type="button"
                 onClick={() => setLang("hi")}
+                style={
+                  lang === "hi"
+                    ? { backgroundColor: theme.swatchPrimary, color: "#ffffff" }
+                    : undefined
+                }
                 className={`px-2.5 py-1 rounded-md font-semibold transition ${
                   lang === "hi"
-                    ? "bg-emerald-700 text-white shadow-sm"
+                    ? `${theme.accentBg} text-white shadow-sm`
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
@@ -205,7 +146,8 @@ export function ShopPortalView({
             <button
               type="button"
               onClick={() => setQrOpen(true)}
-              className="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm transition"
+              style={{ backgroundColor: theme.swatchPrimary, color: "#ffffff" }}
+              className={`px-3 py-1.5 rounded-lg text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm transition ${theme.accentBg} ${theme.accentHover}`}
             >
               <QrCode className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">{t.counterQrBtn}</span>
@@ -213,17 +155,28 @@ export function ShopPortalView({
             </button>
           </div>
         </div>
-      </div>
+      </header>
 
-      {/* Main Dynamic Portal Card */}
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-5 sm:pt-8">
-        <div className={wrapperClass}>
-          {/* 1. Header */}
-          <div className={headerClass}>
+      {/* Main Content */}
+      <main className="flex-1 w-full max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-8">
+        <div className={`overflow-hidden border ${theme.wrapper}`}>
+          {/* Hero Store Banner */}
+          <div
+            className={`p-5 sm:p-8 ${theme.header}`}
+            style={{
+              background: theme.headerBgStyle,
+              color: theme.headerTextStyle,
+            }}
+          >
             <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-              <div>
+              <div className="space-y-2.5">
                 <div
-                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${badgeClass} mb-3`}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold border ${theme.badge}`}
+                  style={
+                    theme.minimalHeader
+                      ? { backgroundColor: "#f1f5f9", color: "#0f172a", borderColor: "#cbd5e1" }
+                      : { backgroundColor: "rgba(255,255,255,0.16)", color: "#ffffff", borderColor: "rgba(255,255,255,0.3)" }
+                  }
                 >
                   <ShieldCheck className="w-3.5 h-3.5" />
                   {t.verifiedBadge}
@@ -231,128 +184,173 @@ export function ShopPortalView({
                 <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
                   {shop.name}
                 </h1>
-                <div
-                  className={`mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:text-sm ${
-                    template === "minimal" ? "text-slate-600" : "text-white/85"
-                  }`}
+                <p
+                  className={`text-xs sm:text-sm flex items-start gap-1.5 max-w-xl ${theme.headerMuted}`}
+                  style={{ color: theme.headerMutedStyle }}
                 >
-                  <span>
-                    <strong>{t.timings}:</strong> {shop.timings}
+                  <MapPin className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{shop.address}</span>
+                </p>
+
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border ${theme.badge}`}
+                    style={
+                      theme.minimalHeader
+                        ? { backgroundColor: "#f1f5f9", color: "#0f172a", borderColor: "#cbd5e1" }
+                        : { backgroundColor: "rgba(255,255,255,0.15)", color: "#ffffff", borderColor: "rgba(255,255,255,0.28)" }
+                    }
+                  >
+                    <Clock className="w-3.5 h-3.5" />
+                    {shop.timings}
                   </span>
                   <a
                     href={`tel:${shop.phone}`}
-                    className="underline font-semibold hover:opacity-80"
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition hover:opacity-90 ${theme.badge}`}
+                    style={
+                      theme.minimalHeader
+                        ? { backgroundColor: "#f1f5f9", color: "#0f172a", borderColor: "#cbd5e1" }
+                        : { backgroundColor: "rgba(255,255,255,0.15)", color: "#ffffff", borderColor: "rgba(255,255,255,0.28)" }
+                    }
                   >
-                    {t.callStore}: {shop.phone}
+                    <Phone className="w-3.5 h-3.5" />
+                    {shop.phone}
                   </a>
                 </div>
               </div>
 
               <div className="shrink-0">
-                <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-bold shadow-sm">
-                  <span className="w-2 h-2 rounded-full bg-emerald-600" />
+                <div
+                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-bold shadow-sm ${theme.dateBadge}`}
+                  style={{
+                    backgroundColor: theme.dateBadgeBg,
+                    color: theme.dateBadgeText,
+                    borderColor: "rgba(0,0,0,0.08)",
+                  }}
+                >
+                  <span className="w-2 h-2 rounded-full bg-current opacity-80" />
                   {t.stockUpdated}: {formatIndianDate(shop.stock_last_updated)}
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Body */}
-          <div className="p-5 sm:p-8 space-y-6">
-            {/* 2. Licence & Pharmacist 2-column grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {/* Body Sections */}
+          <div className="p-4 sm:p-8 space-y-5 sm:space-y-6">
+            {/* Licence + Pharmacist 2-Column Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
               {/* Drug Licence Card */}
-              <div className={cardClass}>
+              <div className={`border p-4 sm:p-5 flex flex-col ${theme.card}`}>
                 <h2
-                  className={`text-sm font-bold uppercase tracking-wider ${accentText} mb-3 flex items-center gap-2`}
+                  className={`text-xs font-bold uppercase tracking-wider mb-3.5 flex items-center gap-2 ${theme.accentText}`}
+                  style={{ color: theme.swatchPrimary }}
                 >
                   <FileText className="w-4 h-4" />
                   {t.licenceCardTitle}
                 </h2>
-                <div className="space-y-2.5 text-sm">
-                  <div className="grid grid-cols-2 gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                    <div>
-                      <div className="text-[11px] font-semibold text-slate-500">
+                <div className="space-y-3 text-sm flex-1">
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                      <div className="text-[10px] font-bold uppercase text-slate-500">
                         {t.form20}
                       </div>
-                      <div className="font-mono font-bold text-slate-900 text-xs sm:text-sm select-all break-all">
+                      <div className="font-mono font-bold text-slate-900 text-xs sm:text-sm select-all break-all mt-0.5">
                         {shop.form_20}
                       </div>
                     </div>
-                    <div>
-                      <div className="text-[11px] font-semibold text-slate-500">
+                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                      <div className="text-[10px] font-bold uppercase text-slate-500">
                         {t.form21}
                       </div>
-                      <div className="font-mono font-bold text-slate-900 text-xs sm:text-sm select-all break-all">
+                      <div className="font-mono font-bold text-slate-900 text-xs sm:text-sm select-all break-all mt-0.5">
                         {shop.form_21}
                       </div>
                     </div>
                   </div>
-                  <div>
-                    <span className="text-xs font-semibold text-slate-500">
-                      {t.licenceHolder}:
-                    </span>
-                    <div className="font-semibold text-slate-900">
+                  <div className="p-2.5 rounded-xl bg-slate-50/70 border border-slate-200/80">
+                    <div className="text-[10px] font-bold uppercase text-slate-500">
+                      {t.licenceHolder}
+                    </div>
+                    <div className="font-bold text-slate-900 mt-0.5">
                       {shop.owner_name}
                     </div>
                   </div>
-                  <div>
-                    <span className="text-xs font-semibold text-slate-500">
-                      {t.premisesAddress}:
-                    </span>
-                    <div className="text-slate-700 text-xs sm:text-sm leading-relaxed">
+                  <div className="p-2.5 rounded-xl bg-slate-50/70 border border-slate-200/80">
+                    <div className="text-[10px] font-bold uppercase text-slate-500">
+                      {t.premisesAddress}
+                    </div>
+                    <div className="text-slate-700 text-xs sm:text-sm leading-relaxed mt-0.5">
                       {shop.address}
                     </div>
                   </div>
                 </div>
               </div>
 
-              {/* Pharmacist Card */}
-              <div className={cardClass}>
+              {/* Registered Pharmacist Card */}
+              <div className={`border p-4 sm:p-5 flex flex-col ${theme.card}`}>
                 <h2
-                  className={`text-sm font-bold uppercase tracking-wider ${accentText} mb-3 flex items-center gap-2`}
+                  className={`text-xs font-bold uppercase tracking-wider mb-3.5 flex items-center gap-2 ${theme.accentText}`}
+                  style={{ color: theme.swatchPrimary }}
                 >
                   <UserCheck className="w-4 h-4" />
                   {t.pharmacistCardTitle}
                 </h2>
-                <div className="flex items-start gap-4">
-                  {shop.pharmacist_photo_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={shop.pharmacist_photo_url}
-                      alt={shop.pharmacist_name}
-                      className="w-20 h-24 rounded-xl object-cover border border-slate-200 shrink-0"
-                    />
-                  ) : (
-                    <div className="w-20 h-24 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
-                      <UserCheck className="w-10 h-10" />
-                    </div>
-                  )}
-                  <div className="space-y-2 text-sm flex-1">
-                    <div>
-                      <div className="text-xs font-semibold text-slate-500">
+                <div className="flex flex-col sm:flex-row items-center sm:items-stretch gap-4 flex-1">
+                  {/* Passport Photo Frame */}
+                  <div className="shrink-0">
+                    {shop.pharmacist_photo_url ? (
+                      <div
+                        className="w-28 h-36 rounded-2xl overflow-hidden border-2 shadow-sm bg-slate-50"
+                        style={{ borderColor: theme.swatchPrimary }}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={shop.pharmacist_photo_url}
+                          alt={shop.pharmacist_name}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    ) : (
+                      <div className="w-28 h-36 rounded-2xl bg-slate-50 border-2 border-dashed border-slate-300 text-slate-400 flex flex-col items-center justify-center p-2 text-center">
+                        <UserCheck className="w-9 h-9 mb-1.5 text-slate-400" />
+                        <span className="text-[10px] font-bold uppercase tracking-wide text-slate-500 leading-tight">
+                          Passport Photo
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Structured Info Boxes */}
+                  <div className="w-full flex-1 flex flex-col justify-between gap-2.5 text-sm">
+                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                      <div className="text-[10px] font-bold uppercase text-slate-500">
                         {t.pharmacistName}
                       </div>
-                      <div className="font-bold text-slate-900 text-base">
+                      <div className="font-extrabold text-slate-900 text-base leading-snug mt-0.5">
                         {shop.pharmacist_name}
                       </div>
                     </div>
-                    <div className="flex flex-wrap gap-3">
-                      <div>
-                        <div className="text-xs font-semibold text-slate-500">
-                          {t.qualification}
-                        </div>
-                        <div className="font-semibold text-slate-800">
-                          {shop.pharmacist_qual}
-                        </div>
+                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                      <div className="text-[10px] font-bold uppercase text-slate-500">
+                        {t.qualification}
                       </div>
-                      <div>
-                        <div className="text-xs font-semibold text-slate-500">
-                          {t.uppcReg}
-                        </div>
-                        <div className="font-mono font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 inline-block text-xs">
-                          {shop.uppc_reg_no}
-                        </div>
+                      <div className="font-bold text-slate-800 text-xs sm:text-sm mt-0.5">
+                        {shop.pharmacist_qual}
+                      </div>
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                      <div className="text-[10px] font-bold uppercase text-slate-500">
+                        {t.uppcReg}
+                      </div>
+                      <div
+                        className="font-mono font-bold text-xs sm:text-sm px-2 py-0.5 rounded-md border inline-block mt-1"
+                        style={{
+                          backgroundColor: theme.swatchBg,
+                          color: theme.swatchPrimary,
+                          borderColor: theme.swatchSecondary,
+                        }}
+                      >
+                        {shop.uppc_reg_no}
                       </div>
                     </div>
                   </div>
@@ -360,18 +358,18 @@ export function ShopPortalView({
               </div>
             </div>
 
-            {/* 3. Searchable Medicine Stock Directory */}
-            <div className={cardClass}>
+            {/* Searchable Medicine Stock Directory */}
+            <div className={`border p-4 sm:p-6 ${theme.card}`}>
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
                 <div>
-                  <h2 className="text-lg font-bold text-slate-900">
+                  <h2 className="text-lg font-extrabold text-slate-900">
                     {t.stockDirTitle}
                   </h2>
                   <p className="text-xs text-slate-500 mt-0.5">
                     {isHospital ? t.stockDirSubHospital : t.stockDirSubRetail}
                   </p>
                 </div>
-                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 self-start">
+                <span className="text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-700 self-start">
                   {filteredMedicines.length} {t.showingCount}
                 </span>
               </div>
@@ -391,10 +389,10 @@ export function ShopPortalView({
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder={t.searchPlaceholder}
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none bg-slate-50/40"
                   />
                 </div>
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 no-scrollbar">
                   {(
                     [
                       ["all", t.filterAll],
@@ -409,9 +407,18 @@ export function ShopPortalView({
                         key={val}
                         type="button"
                         onClick={() => setStatusFilter(val)}
-                        className={`whitespace-nowrap px-3 py-2 rounded-xl text-xs font-semibold border transition ${
+                        style={
                           active
-                            ? "bg-slate-900 text-white border-slate-900"
+                            ? {
+                                backgroundColor: theme.swatchPrimary,
+                                borderColor: theme.swatchPrimary,
+                                color: "#ffffff",
+                              }
+                            : undefined
+                        }
+                        className={`whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-semibold border transition ${
+                          active
+                            ? theme.activeFilter
                             : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
                         }`}
                       >
@@ -423,7 +430,7 @@ export function ShopPortalView({
               </div>
 
               {filteredMedicines.length === 0 ? (
-                <div className="py-10 text-center text-sm text-slate-500">
+                <div className="py-12 text-center text-sm text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-300">
                   {t.noResults}
                 </div>
               ) : (
@@ -433,21 +440,24 @@ export function ShopPortalView({
                     <table className="w-full text-left border-collapse">
                       <thead>
                         <tr className="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                          <th className="py-2.5 pr-3">{t.colBrand}</th>
-                          <th className="py-2.5 px-2">{t.colMfg}</th>
+                          <th className="py-3 pr-3">{t.colBrand}</th>
+                          <th className="py-3 px-2">{t.colMfg}</th>
                           {isHospital && (
                             <>
-                              <th className="py-2.5 px-2">{t.colPtr}</th>
-                              <th className="py-2.5 px-2">{t.colPtc}</th>
+                              <th className="py-3 px-2">{t.colPtr}</th>
+                              <th className="py-3 px-2">{t.colPtc}</th>
                             </>
                           )}
-                          <th className="py-2.5 px-2">{t.colMrp}</th>
-                          <th className="py-2.5 pl-2 text-right">{t.colStatus}</th>
+                          <th className="py-3 px-2">{t.colMrp}</th>
+                          <th className="py-3 pl-2 text-right">{t.colStatus}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
                         {filteredMedicines.map((m) => (
-                          <tr key={m.id} className="hover:bg-slate-50/80 transition">
+                          <tr
+                            key={m.id}
+                            className="hover:bg-slate-50/80 transition"
+                          >
                             <td className="py-3 pr-3">
                               <div className="font-bold text-slate-900 text-sm">
                                 {m.brand}
@@ -470,7 +480,9 @@ export function ShopPortalView({
                               </>
                             )}
                             <td className="py-3 px-2 text-xs font-semibold text-slate-700">
-                              ₹{Number(m.mrp).toFixed(2)}
+                              {Number(m.mrp) > 0
+                                ? `₹${Number(m.mrp).toFixed(2)}`
+                                : "—"}
                             </td>
                             <td className="py-3 pl-2 text-right">
                               {renderStatusBadge(m.status)}
@@ -486,39 +498,48 @@ export function ShopPortalView({
                     {filteredMedicines.map((m) => (
                       <div
                         key={m.id}
-                        className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2"
+                        className="p-3.5 rounded-xl border border-slate-200 bg-white shadow-sm space-y-2"
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <div className="font-bold text-slate-900 text-sm">
+                          <div className="min-w-0">
+                            <div className="font-bold text-slate-900 text-sm leading-snug">
                               {m.brand}
                             </div>
-                            <div className="text-xs text-slate-500">
+                            <div className="text-xs text-slate-500 mt-0.5">
                               {m.generic_salt}
                             </div>
-                            <div className="text-[11px] text-slate-500 mt-0.5">
-                              {m.manufacturer}
-                            </div>
+                            {m.manufacturer && m.manufacturer !== "-" && (
+                              <div className="text-[11px] font-medium text-slate-400 mt-0.5">
+                                {m.manufacturer}
+                              </div>
+                            )}
                           </div>
                           <div className="shrink-0">
                             {renderStatusBadge(m.status)}
                           </div>
                         </div>
-                        <div className="flex flex-wrap items-center gap-3 pt-1.5 border-t border-slate-200/70 text-xs">
-                          {isHospital && (
-                            <>
-                              <span className="text-slate-600">
-                                <strong>PTR:</strong> ₹{Number(m.ptr).toFixed(2)}
+                        {(isHospital || Number(m.mrp) > 0) && (
+                          <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-slate-100 text-xs">
+                            {isHospital && (
+                              <>
+                                <span className="text-slate-600">
+                                  <strong>PTR:</strong> ₹
+                                  {Number(m.ptr).toFixed(2)}
+                                </span>
+                                <span className="font-semibold text-emerald-800">
+                                  <strong>PTC:</strong> ₹
+                                  {Number(m.ptc).toFixed(2)}
+                                </span>
+                              </>
+                            )}
+                            {Number(m.mrp) > 0 && (
+                              <span className="text-slate-700">
+                                <strong>MRP:</strong> ₹
+                                {Number(m.mrp).toFixed(2)}
                               </span>
-                              <span className="text-emerald-800">
-                                <strong>PTC:</strong> ₹{Number(m.ptc).toFixed(2)}
-                              </span>
-                            </>
-                          )}
-                          <span className="text-slate-700">
-                            <strong>MRP:</strong> ₹{Number(m.mrp).toFixed(2)}
-                          </span>
-                        </div>
+                            )}
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -526,34 +547,128 @@ export function ShopPortalView({
               )}
             </div>
           </div>
+        </div>
+      </main>
 
-          {/* Strict Public Disclosure Footer */}
-          <div className="bg-slate-100 border-t border-slate-200 px-6 py-4 text-center space-y-1">
-            <p className="text-xs font-medium text-slate-600">
-              {t.footerNotice}
-            </p>
-            <p className="text-[11px] text-slate-400">
-              Published for public transparency under UP FSDA guidelines • Not an
-              e-pharmacy •{" "}
-              <Link
-                href={`/portal/${shop.slug}`}
-                className="underline hover:text-slate-600"
+      {/* Dedicated Medical Store Footer (on EVERY customer pharmacy website) */}
+      <footer
+        className={`mt-auto ${theme.footer}`}
+        style={{
+          backgroundColor: theme.footerBgStyle,
+          color: theme.footerTextStyle,
+        }}
+      >
+        <div className="max-w-5xl mx-auto px-5 sm:px-6 py-8 sm:py-10">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 pb-6 border-b border-white/15">
+            {/* Store Identity */}
+            <div>
+              <h3 className="text-lg font-extrabold text-white leading-tight">
+                {shop.name}
+              </h3>
+              <p className="text-xs opacity-90 mt-2 flex items-start gap-2 leading-relaxed">
+                <MapPin
+                  className={`w-4 h-4 shrink-0 mt-0.5 ${theme.footerAccent}`}
+                  style={{ color: theme.footerAccentStyle }}
+                />
+                <span>{shop.address}</span>
+              </p>
+              <div className="mt-3 space-y-1.5 text-xs">
+                <a
+                  href={`tel:${shop.phone}`}
+                  className="flex items-center gap-2 hover:underline opacity-95"
+                >
+                  <Phone
+                    className={`w-3.5 h-3.5 ${theme.footerAccent}`}
+                    style={{ color: theme.footerAccentStyle }}
+                  />
+                  {shop.phone}
+                </a>
+                <div className="flex items-center gap-2 opacity-90">
+                  <Clock
+                    className={`w-3.5 h-3.5 ${theme.footerAccent}`}
+                    style={{ color: theme.footerAccentStyle }}
+                  />
+                  {shop.timings}
+                </div>
+              </div>
+            </div>
+
+            {/* Statutory Licensing */}
+            <div>
+              <div
+                className={`text-[11px] font-bold uppercase tracking-wider mb-2.5 ${theme.footerAccent}`}
+                style={{ color: theme.footerAccentStyle }}
               >
-                Store Owner Weekly Update
-              </Link>
+                Licence &amp; Compliance
+              </div>
+              <div className="space-y-1.5 text-xs opacity-95">
+                <div>
+                  <span className="opacity-75">{t.form20}:</span>{" "}
+                  <strong className="font-mono text-white">{shop.form_20}</strong>
+                </div>
+                <div>
+                  <span className="opacity-75">{t.form21}:</span>{" "}
+                  <strong className="font-mono text-white">{shop.form_21}</strong>
+                </div>
+                <div>
+                  <span className="opacity-75">{t.licenceHolder}:</span>{" "}
+                  <strong className="text-white">{shop.owner_name}</strong>
+                </div>
+              </div>
+            </div>
+
+            {/* Pharmacist & QR */}
+            <div>
+              <div
+                className={`text-[11px] font-bold uppercase tracking-wider mb-2.5 ${theme.footerAccent}`}
+                style={{ color: theme.footerAccentStyle }}
+              >
+                Registered Pharmacist
+              </div>
+              <div className="space-y-1.5 text-xs opacity-95">
+                <div className="font-bold text-white text-sm">
+                  {shop.pharmacist_name}
+                </div>
+                <div>{shop.pharmacist_qual}</div>
+                <div className="font-mono text-white">Reg. No: {shop.uppc_reg_no}</div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setQrOpen(true)}
+                style={{
+                  backgroundColor: "rgba(255,255,255,0.14)",
+                  borderColor: "rgba(255,255,255,0.28)",
+                  color: "#ffffff",
+                }}
+                className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-white text-xs font-semibold border transition hover:opacity-90"
+              >
+                <QrCode className="w-3.5 h-3.5" />
+                {t.counterQrBtn}
+              </button>
+            </div>
+          </div>
+
+          <div className="pt-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-[11px] opacity-80">
+            <p>
+              © {new Date().getFullYear()} {shop.name}. {t.footerNotice}
+            </p>
+            <p className="shrink-0">
+              {t.stockUpdated}: {formatIndianDate(shop.stock_last_updated)}
             </p>
           </div>
         </div>
-      </div>
+      </footer>
 
       <QrPosterModal
         open={qrOpen}
         onClose={() => setQrOpen(false)}
         shopName={shop.name}
+        shopSlug={shop.slug}
         form20={shop.form_20}
         form21={shop.form_21}
         liveUrl={liveUrl}
-        displayUrl={subdomainUrl}
+        displayUrl={displayUrl}
+        template={shop.template}
       />
     </div>
   );

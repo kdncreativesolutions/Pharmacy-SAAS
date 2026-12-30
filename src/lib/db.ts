@@ -1131,3 +1131,24 @@ export async function updateOnboardingStatus(
     return found;
   });
 }
+
+export async function deleteOnboardingRequest(id: string): Promise<boolean> {
+  if (isSupabaseConfigured()) {
+    const sb = getSupabaseAdmin();
+    const { data, error } = await sb
+      .from("onboarding_requests")
+      .delete()
+      .eq("id", id)
+      .select("id")
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    return Boolean(data);
+  }
+
+  return mutateLocalDb((db) => {
+    const idx = db.onboarding_requests.findIndex((r) => r.id === id);
+    if (idx === -1) return false;
+    db.onboarding_requests.splice(idx, 1);
+    return true;
+  });
+}

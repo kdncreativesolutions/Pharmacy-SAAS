@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { isAdminAuthenticated } from "@/lib/auth";
-import { updateOnboardingStatus } from "@/lib/db";
+import { deleteOnboardingRequest, updateOnboardingStatus } from "@/lib/db";
 
 const patchSchema = z.object({
   status: z.enum(["pending", "approved", "archived"]),
@@ -26,4 +26,19 @@ export async function PATCH(
     return NextResponse.json({ error: "Request not found" }, { status: 404 });
   }
   return NextResponse.json({ request: updated });
+}
+
+export async function DELETE(
+  _req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  if (!(await isAdminAuthenticated())) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const { id } = await context.params;
+  const deleted = await deleteOnboardingRequest(id);
+  if (!deleted) {
+    return NextResponse.json({ error: "Lead not found" }, { status: 404 });
+  }
+  return NextResponse.json({ ok: true });
 }
