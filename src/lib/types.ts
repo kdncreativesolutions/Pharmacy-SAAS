@@ -1,7 +1,13 @@
 export type ShopType = "retail" | "hospital";
-export type ShopTemplate = "emerald" | "navy" | "minimal";
+export type ShopTemplate =
+  | "emerald"
+  | "navy"
+  | "teal"
+  | "saffron"
+  | "indigo"
+  | "minimal";
 export type PlanTier = "budget" | "starter" | "autosync" | "enterprise";
-export type MedicineStatus = "Available" | "Low Stock" | "Out of Stock";
+export type MedicineStatus = "Available" | "Low Stock" | "Out of Stock" | "-";
 export type SubscriptionStatus = "active" | "grace" | "suspended";
 export type Lang = "en" | "hi";
 

@@ -9,7 +9,9 @@ const updateSchema = z.object({
   city: z.string().max(80).optional(),
   district: z.string().max(80).optional(),
   shop_type: z.enum(["retail", "hospital"]).optional(),
-  template: z.enum(["emerald", "navy", "minimal"]).optional(),
+  template: z
+    .enum(["emerald", "navy", "teal", "saffron", "indigo", "minimal"])
+    .optional(),
   plan_tier: z.enum(["budget", "starter", "autosync", "enterprise"]).optional(),
   form_20: z.string().min(2).max(80).optional(),
   form_21: z.string().min(2).max(80).optional(),

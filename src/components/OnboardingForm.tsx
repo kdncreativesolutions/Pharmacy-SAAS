@@ -2,7 +2,19 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Check, Copy, ExternalLink, Loader2 } from "lucide-react";
+import {
+  AlertCircle,
+  Check,
+  Copy,
+  Download,
+  ExternalLink,
+  FileSpreadsheet,
+  Loader2,
+  MessageCircle,
+  Upload,
+  X,
+} from "lucide-react";
+import { buildAgencyWhatsAppUrl } from "@/lib/defaults";
 
 interface OnboardingResult {
   shop: {
@@ -14,14 +26,17 @@ interface OnboardingResult {
   liveUrl: string;
   subdomainUrl: string;
   whatsappMessage: string;
+  importedMedicines: number;
+  uploadedFormat: string | null;
 }
+
+type FieldErrors = Partial<Record<string, string>>;
 
 export function OnboardingForm() {
   const [form, setForm] = useState({
     store_name: "",
     shop_type: "retail",
-    template: "emerald",
-    plan_tier: "autosync",
+    plan_tier: "starter",
     phone: "",
     form_20: "",
     form_21: "",
@@ -30,36 +45,143 @@ export function OnboardingForm() {
     uppc_reg_no: "",
     address: "",
     city: "",
-    consent_accepted: true,
+    consent_accepted: false,
   });
+  const [stockFile, setStockFile] = useState<File | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
+  const [errorBanner, setErrorBanner] = useState("");
   const [result, setResult] = useState<OnboardingResult | null>(null);
   const [copied, setCopied] = useState(false);
 
+  function setField(key: string, value: string | boolean) {
+    setForm((prev) => ({ ...prev, [key]: value }));
+    if (fieldErrors[key]) {
+      setFieldErrors((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+    }
+    if (errorBanner) setErrorBanner("");
+  }
+
+  function validate(): FieldErrors {
+    const errs: FieldErrors = {};
+    if (form.store_name.trim().length < 2) {
+      errs.store_name = "Please enter your pharmacy / medical store name.";
+    }
+    const phoneDigits = form.phone.replace(/\D/g, "");
+    if (phoneDigits.length < 10 || phoneDigits.length > 13) {
+      errs.phone = "Enter a valid 10-digit mobile / WhatsApp number.";
+    }
+    if (form.form_20.trim().length < 3) {
+      errs.form_20 = "Please enter your Drug Licence Form 20 / 20B number.";
+    }
+    if (form.form_21.trim().length < 3) {
+      errs.form_21 = "Please enter your Drug Licence Form 21 / 21B number.";
+    }
+    if (form.owner_name.trim().length < 2) {
+      errs.owner_name = "Please enter the licence holder / owner full name.";
+    }
+    if (form.pharmacist_name.trim().length < 2) {
+      errs.pharmacist_name = "Please enter the registered pharmacist's full name.";
+    }
+    if (form.uppc_reg_no.trim().length < 3) {
+      errs.uppc_reg_no = "Please enter the UPPC registration number.";
+    }
+    if (form.address.trim().length < 8) {
+      errs.address = "Please enter your full licensed premises address with PIN code.";
+    }
+    if (!form.consent_accepted) {
+      errs.consent_accepted = "Please tick the consent box to publish your pharmacy details.";
+    }
+    if (stockFile) {
+      const lower = stockFile.name.toLowerCase();
+      if (
+        !lower.endsWith(".xlsx") &&
+        !lower.endsWith(".xls") &&
+        !lower.endsWith(".csv")
+      ) {
+        errs.stock_file = "Only Excel (.xlsx, .xls) or CSV (.csv) files are allowed.";
+      } else if (stockFile.size > 5 * 1024 * 1024) {
+        errs.stock_file = "Medicine stock file must be smaller than 5 MB.";
+      }
+    }
+    return errs;
+  }
+
+  function handleStockFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0] || null;
+    if (!file) {
+      setStockFile(null);
+      return;
+    }
+    const lower = file.name.toLowerCase();
+    if (
+      !lower.endsWith(".xlsx") &&
+      !lower.endsWith(".xls") &&
+      !lower.endsWith(".csv")
+    ) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        stock_file: "Only Excel (.xlsx, .xls) or CSV (.csv) files are allowed.",
+      }));
+      e.target.value = "";
+      return;
+    }
+    setStockFile(file);
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      delete next.stock_file;
+      return next;
+    });
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setError("");
-    if (!form.consent_accepted) {
-      setError("Please confirm pharmacist consent and data accuracy.");
+    setErrorBanner("");
+    const errs = validate();
+    if (Object.keys(errs).length > 0) {
+      setFieldErrors(errs);
+      setErrorBanner(
+        `Please fix ${Object.keys(errs).length} required field${Object.keys(errs).length > 1 ? "s" : ""} highlighted in red below.`
+      );
       return;
     }
 
     setSubmitting(true);
     try {
+      const fd = new FormData();
+      fd.append("store_name", form.store_name.trim());
+      fd.append("shop_type", form.shop_type);
+      fd.append("template", "emerald"); // Themes are managed strictly in Master Admin Panel
+      fd.append("plan_tier", form.plan_tier);
+      fd.append("phone", form.phone.trim());
+      fd.append("form_20", form.form_20.trim());
+      fd.append("form_21", form.form_21.trim());
+      fd.append("owner_name", form.owner_name.trim());
+      fd.append("pharmacist_name", form.pharmacist_name.trim());
+      fd.append("uppc_reg_no", form.uppc_reg_no.trim());
+      fd.append("address", form.address.trim());
+      fd.append("city", form.city.trim() || "Uttar Pradesh");
+      fd.append("consent_accepted", String(form.consent_accepted));
+      if (stockFile) {
+        fd.append("stock_file", stockFile);
+      }
+
       const res = await fetch("/api/onboarding", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: fd,
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Unable to create pharmacy website.");
+        setErrorBanner(data.error || "Unable to create pharmacy website. Please check your details.");
         return;
       }
       setResult(data as OnboardingResult);
     } catch {
-      setError("Network error. Please try again.");
+      setErrorBanner("Network error. Please check your internet connection and try again.");
     } finally {
       setSubmitting(false);
     }
@@ -72,277 +194,414 @@ export function OnboardingForm() {
     setTimeout(() => setCopied(false), 2500);
   }
 
+  function inputClass(field: string) {
+    return `w-full px-3.5 py-2.5 rounded-xl border text-sm outline-none transition bg-white ${
+      fieldErrors[field]
+        ? "border-rose-500 ring-2 ring-rose-100 focus:border-rose-600"
+        : "border-slate-300 focus:ring-2 focus:ring-emerald-600/25 focus:border-emerald-600"
+    }`;
+  }
+
+  const clientLiveUrl =
+    result && typeof window !== "undefined"
+      ? `${window.location.origin}/${result.shop.slug}`
+      : result?.liveUrl || "";
+
   return (
-    <div className="bg-white rounded-2xl shadow-xl overflow-hidden border border-slate-200">
-      <div className="bg-emerald-700 px-6 py-5 text-white">
-        <h2 className="text-xl sm:text-2xl font-bold">
-          Create Your Shop Website Dynamically
+    <div className="bg-white rounded-3xl shadow-xl overflow-hidden border border-slate-200">
+      <div className="bg-gradient-to-r from-[#0A2240] to-emerald-800 px-6 sm:px-8 py-6 text-white">
+        <div className="inline-block px-2.5 py-0.5 rounded-full bg-white/15 border border-white/25 text-[11px] font-semibold mb-2">
+          1-Click Setup • Ready in Minutes
+        </div>
+        <h2 className="text-xl sm:text-2xl font-extrabold">
+          Register Your Pharmacy &amp; Go Live
         </h2>
-        <p className="text-emerald-100 text-sm mt-1">
-          Submit your pharmacy details below — your live compliance portal,
-          database entry, and scannable QR code are generated immediately.
+        <p className="text-emerald-100/90 text-sm mt-1">
+          Fill your licence &amp; pharmacist details below and optionally upload
+          your Excel / CSV medicine stock file.
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="p-6 sm:p-8 space-y-5">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+      <form onSubmit={handleSubmit} noValidate className="p-5 sm:p-8 space-y-5">
+        {errorBanner && (
+          <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs sm:text-sm font-semibold text-rose-700 flex items-start gap-2.5">
+            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+            <span>{errorBanner}</span>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
               Store / Hospital Pharmacy Name *
             </label>
             <input
               type="text"
-              required
               value={form.store_name}
-              onChange={(e) => setForm({ ...form, store_name: e.target.value })}
+              onChange={(e) => setField("store_name", e.target.value)}
               placeholder="e.g. Sharma Medical Store"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none"
+              className={inputClass("store_name")}
             />
+            {fieldErrors.store_name && (
+              <p className="mt-1 text-xs font-medium text-rose-600">
+                {fieldErrors.store_name}
+              </p>
+            )}
           </div>
+
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
               Shop Type *
             </label>
             <select
               value={form.shop_type}
-              onChange={(e) => setForm({ ...form, shop_type: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-emerald-600 outline-none"
+              onChange={(e) => setField("shop_type", e.target.value)}
+              className={inputClass("shop_type")}
             >
               <option value="retail">Retail Medical Store</option>
-              <option value="hospital">
-                Hospital Pharmacy (Includes PTR/PTC)
-              </option>
+              <option value="hospital">Hospital Pharmacy (PTR / PTC)</option>
             </select>
           </div>
+
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">
-              Template Style *
-            </label>
-            <select
-              value={form.template}
-              onChange={(e) => setForm({ ...form, template: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-emerald-600 outline-none"
-            >
-              <option value="emerald">Clean Medical Emerald</option>
-              <option value="navy">Classic Hospital Navy</option>
-              <option value="minimal">Minimal 4G Fast (Compact)</option>
-            </select>
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">
-              Plan Tier *
-            </label>
-            <select
-              value={form.plan_tier}
-              onChange={(e) => setForm({ ...form, plan_tier: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-emerald-600 outline-none"
-            >
-              <option value="budget">Town Budget Starter — ₹1,499/yr</option>
-              <option value="starter">Retail Starter — ₹2,999/yr</option>
-              <option value="autosync">Retail Auto-Sync — ₹5,999/yr</option>
-              <option value="enterprise">Hospital Enterprise — ₹14,999/yr</option>
-            </select>
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
               Phone / WhatsApp Number *
             </label>
             <input
               type="tel"
-              required
               value={form.phone}
-              onChange={(e) => setForm({ ...form, phone: e.target.value })}
-              placeholder="+91 98390 12345"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 outline-none"
+              onChange={(e) => setField("phone", e.target.value)}
+              placeholder="e.g. 9839012345"
+              className={inputClass("phone")}
             />
+            {fieldErrors.phone && (
+              <p className="mt-1 text-xs font-medium text-rose-600">
+                {fieldErrors.phone}
+              </p>
+            )}
           </div>
+
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">
-              City / Town
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
+              City / District (UP)
             </label>
             <input
               type="text"
               value={form.city}
-              onChange={(e) => setForm({ ...form, city: e.target.value })}
-              placeholder="e.g. Lucknow, Varanasi, Agra"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 outline-none"
+              onChange={(e) => setField("city", e.target.value)}
+              placeholder="e.g. Lucknow, Varanasi, Kanpur"
+              className={inputClass("city")}
             />
           </div>
+
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
               Drug Licence (Form 20 / 20B) *
             </label>
             <input
               type="text"
-              required
               value={form.form_20}
-              onChange={(e) => setForm({ ...form, form_20: e.target.value })}
+              onChange={(e) => setField("form_20", e.target.value)}
               placeholder="e.g. UP32/20/2026/004821"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 outline-none"
+              className={inputClass("form_20")}
             />
+            {fieldErrors.form_20 && (
+              <p className="mt-1 text-xs font-medium text-rose-600">
+                {fieldErrors.form_20}
+              </p>
+            )}
           </div>
+
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
               Drug Licence (Form 21 / 21B) *
             </label>
             <input
               type="text"
-              required
               value={form.form_21}
-              onChange={(e) => setForm({ ...form, form_21: e.target.value })}
+              onChange={(e) => setField("form_21", e.target.value)}
               placeholder="e.g. UP32/21/2026/004822"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 outline-none"
+              className={inputClass("form_21")}
             />
+            {fieldErrors.form_21 && (
+              <p className="mt-1 text-xs font-medium text-rose-600">
+                {fieldErrors.form_21}
+              </p>
+            )}
           </div>
+
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
               Licence Holder / Owner Name *
             </label>
             <input
               type="text"
-              required
               value={form.owner_name}
-              onChange={(e) => setForm({ ...form, owner_name: e.target.value })}
+              onChange={(e) => setField("owner_name", e.target.value)}
               placeholder="e.g. Rajesh Kumar Sharma"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 outline-none"
+              className={inputClass("owner_name")}
             />
+            {fieldErrors.owner_name && (
+              <p className="mt-1 text-xs font-medium text-rose-600">
+                {fieldErrors.owner_name}
+              </p>
+            )}
           </div>
+
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
               Registered Pharmacist Name *
             </label>
             <input
               type="text"
-              required
               value={form.pharmacist_name}
-              onChange={(e) =>
-                setForm({ ...form, pharmacist_name: e.target.value })
-              }
+              onChange={(e) => setField("pharmacist_name", e.target.value)}
               placeholder="e.g. Amit Verma"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 outline-none"
+              className={inputClass("pharmacist_name")}
             />
+            {fieldErrors.pharmacist_name && (
+              <p className="mt-1 text-xs font-medium text-rose-600">
+                {fieldErrors.pharmacist_name}
+              </p>
+            )}
           </div>
+
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
               UPPC Registration Number *
             </label>
             <input
               type="text"
-              required
               value={form.uppc_reg_no}
-              onChange={(e) =>
-                setForm({ ...form, uppc_reg_no: e.target.value })
-              }
+              onChange={(e) => setField("uppc_reg_no", e.target.value)}
               placeholder="e.g. UPPC-84729"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 outline-none"
+              className={inputClass("uppc_reg_no")}
             />
+            {fieldErrors.uppc_reg_no && (
+              <p className="mt-1 text-xs font-medium text-rose-600">
+                {fieldErrors.uppc_reg_no}
+              </p>
+            )}
           </div>
+
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
+              Plan Selection
+            </label>
+            <select
+              value={form.plan_tier}
+              onChange={(e) => setField("plan_tier", e.target.value)}
+              className={inputClass("plan_tier")}
+            >
+              <option value="starter">Retail Starter — ₹2,999 / year</option>
+              <option value="autosync">Retail Auto-Sync — ₹5,999 / year</option>
+              <option value="enterprise">Hospital Enterprise — ₹14,999 / year</option>
+            </select>
+          </div>
+
+          <div className="sm:col-span-2">
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
               Full Licensed Premises Address *
             </label>
             <input
               type="text"
-              required
               value={form.address}
-              onChange={(e) => setForm({ ...form, address: e.target.value })}
-              placeholder="Shop No. 12, Hazratganj, Lucknow, UP - 226001"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 outline-none"
+              onChange={(e) => setField("address", e.target.value)}
+              placeholder="Shop No. 12, Main Market, Hazratganj, Lucknow, UP - 226001"
+              className={inputClass("address")}
             />
+            {fieldErrors.address && (
+              <p className="mt-1 text-xs font-medium text-rose-600">
+                {fieldErrors.address}
+              </p>
+            )}
           </div>
         </div>
 
-        <label className="flex items-start gap-2.5 text-xs text-slate-600 cursor-pointer pt-1">
-          <input
-            type="checkbox"
-            checked={form.consent_accepted}
-            onChange={(e) =>
-              setForm({ ...form, consent_accepted: e.target.checked })
-            }
-            className="mt-0.5 rounded border-slate-300 text-emerald-700 focus:ring-emerald-600"
-          />
-          <span>
-            I confirm that the registered pharmacist has consented to public
-            display of their name, UPPC number, and photo, and the licence
-            holder is responsible for accuracy of displayed stock &amp; prices.
-          </span>
-        </label>
-
-        {error && (
-          <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">
-            {error}
+        {/* Medicine Excel / CSV Upload Box + Blank Template Download */}
+        <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200 p-4 sm:p-5 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                <FileSpreadsheet className="w-4 h-4 text-emerald-700" />
+                Upload Medicine Stock (Excel / CSV — Optional)
+              </div>
+              <p className="text-xs text-slate-600 mt-0.5">
+                Download our blank Excel sheet, fill your medicines, and upload
+                it here — or upload your direct Marg / Vyapar / Tally export.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2 shrink-0">
+              <a
+                href="/api/template?format=xlsx"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-100 text-xs font-semibold shadow-sm transition"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Blank Excel (.xlsx)
+              </a>
+              <a
+                href="/api/template?format=csv"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-semibold shadow-sm transition"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Blank CSV
+              </a>
+            </div>
           </div>
-        )}
 
-        <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-slate-100">
-          <p className="text-xs text-slate-500">
-            Saved directly to database with instant dynamic slug &amp; QR code.
-          </p>
+          <label className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-white border-2 border-dashed border-emerald-300 hover:border-emerald-500 transition cursor-pointer">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                <Upload className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs sm:text-sm font-semibold text-slate-800 truncate">
+                  {stockFile
+                    ? stockFile.name
+                    : "Choose Excel (.xlsx, .xls) or CSV file"}
+                </div>
+                <div className="text-[11px] text-slate-500">
+                  {stockFile
+                    ? `${(stockFile.size / 1024).toFixed(1)} KB ready to import`
+                    : "Optional — if skipped, 12 sample medicines are added so you can preview immediately."}
+                </div>
+              </div>
+            </div>
+            {stockFile ? (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setStockFile(null);
+                }}
+                className="self-start sm:self-center p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"
+                aria-label="Remove selected file"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            ) : (
+              <span className="text-xs font-bold text-emerald-700 shrink-0">
+                Browse →
+              </span>
+            )}
+            <input
+              type="file"
+              accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
+              onChange={handleStockFileChange}
+              className="hidden"
+            />
+          </label>
+          {fieldErrors.stock_file && (
+            <p className="text-xs font-medium text-rose-600">
+              {fieldErrors.stock_file}
+            </p>
+          )}
+        </div>
+
+        {/* Consent Checkbox */}
+        <div>
+          <label className="flex items-start gap-2.5 text-xs text-slate-600 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={form.consent_accepted}
+              onChange={(e) => setField("consent_accepted", e.target.checked)}
+              className="mt-0.5 rounded border-slate-300 text-emerald-700 focus:ring-emerald-600 w-4 h-4"
+            />
+            <span>
+              I confirm that the registered pharmacist has consented to display
+              their name, UPPC registration number, and photo publicly, and the
+              licence holder is responsible for the accuracy of published data.
+            </span>
+          </label>
+          {fieldErrors.consent_accepted && (
+            <p className="mt-1 text-xs font-medium text-rose-600">
+              {fieldErrors.consent_accepted}
+            </p>
+          )}
+        </div>
+
+        {/* Submit Actions */}
+        <div className="pt-3 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-100">
+          <a
+            href={buildAgencyWhatsAppUrl("Namaste! I need help registering my pharmacy website.")}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 text-xs sm:text-sm font-semibold transition"
+          >
+            <MessageCircle className="w-4 h-4" />
+            Send Details on WhatsApp
+          </a>
           <button
             type="submit"
             disabled={submitting}
-            className="w-full sm:w-auto px-7 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white font-semibold text-sm shadow transition inline-flex items-center justify-center gap-2"
+            className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white font-bold text-sm shadow-md transition inline-flex items-center justify-center gap-2"
           >
             {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-            Generate Live Shop Website →
+            Create My Website Now →
           </button>
         </div>
       </form>
 
+      {/* Success Card with Working QR */}
       {result && (
-        <div className="bg-emerald-50 border-t border-emerald-200 p-6 sm:p-8">
+        <div className="bg-emerald-50 border-t-2 border-emerald-300 p-6 sm:p-8">
           <div className="flex flex-col sm:flex-row items-start gap-5">
-            <div className="bg-white p-2.5 rounded-2xl border-2 border-emerald-700 shadow-sm shrink-0">
+            <div className="bg-white p-2.5 rounded-2xl border-2 border-emerald-700 shadow-sm shrink-0 mx-auto sm:mx-0">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={`/api/qr?url=${encodeURIComponent(result.liveUrl)}&format=svg`}
+                src={`/api/qr?url=${encodeURIComponent(clientLiveUrl)}&format=png`}
                 alt="Generated Shop QR Code"
-                className="w-28 h-28"
+                className="w-32 h-32 block"
               />
             </div>
             <div className="flex-1 w-full">
-              <div className="flex items-center gap-2 text-emerald-900 font-bold text-lg">
+              <div className="flex items-center gap-2 text-emerald-900 font-extrabold text-lg">
                 <Check className="w-5 h-5 text-emerald-600" />
-                Live Website Created for {result.shop.name}!
+                {result.shop.name} is LIVE!
               </div>
               <p className="text-xs sm:text-sm text-emerald-800 mt-1">
-                Dynamic path:{" "}
-                <code className="bg-white px-2 py-0.5 rounded border border-emerald-200 font-mono text-xs font-semibold">
-                  /{result.shop.slug}
-                </code>{" "}
-                • Production subdomain ready:{" "}
-                <span className="font-mono text-xs">{result.subdomainUrl}</span>
+                {result.importedMedicines} medicines loaded
+                {result.uploadedFormat ? ` (${result.uploadedFormat})` : " (starter pack)"}.
+                Scan the QR code with your phone camera to test right now!
               </p>
 
-              <div className="mt-3 bg-white rounded-xl border border-emerald-200 p-3.5">
-                <div className="text-[11px] font-semibold text-slate-500 uppercase mb-1">
-                  Ready-to-Copy WhatsApp Confirmation
+              <div className="mt-3 bg-white rounded-xl border border-emerald-200 p-3">
+                <div className="text-[10px] font-bold text-slate-500 uppercase">
+                  Live Store URL
                 </div>
-                <pre className="text-xs text-slate-700 whitespace-pre-wrap font-sans leading-relaxed">
-                  {result.whatsappMessage}
-                </pre>
+                <div className="text-xs sm:text-sm font-mono font-bold text-emerald-700 break-all">
+                  {clientLiveUrl}
+                </div>
               </div>
 
-              <div className="mt-4 flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  onClick={copyWhatsApp}
-                  className="px-4 py-2.5 rounded-xl bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-100 font-semibold text-xs sm:text-sm transition inline-flex items-center gap-1.5"
-                >
-                  {copied ? (
-                    <Check className="w-4 h-4" />
-                  ) : (
-                    <Copy className="w-4 h-4" />
-                  )}
-                  {copied ? "Copied!" : "Copy WhatsApp Message"}
-                </button>
+              <div className="mt-4 flex flex-wrap gap-2.5">
                 <Link
                   href={`/${result.shop.slug}`}
                   className="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs sm:text-sm shadow transition inline-flex items-center gap-1.5"
                 >
-                  Open Live Shop Page
+                  Open My Pharmacy Website
                   <ExternalLink className="w-4 h-4" />
                 </Link>
+                <a
+                  href={`/api/qr?url=${encodeURIComponent(clientLiveUrl)}&format=png`}
+                  download={`${result.shop.slug}-qr.png`}
+                  className="px-4 py-2.5 rounded-xl bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-100 font-semibold text-xs sm:text-sm transition inline-flex items-center gap-1.5"
+                >
+                  <Download className="w-4 h-4" />
+                  Download QR
+                </a>
+                <button
+                  type="button"
+                  onClick={copyWhatsApp}
+                  className="px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold text-xs sm:text-sm transition inline-flex items-center gap-1.5"
+                >
+                  {copied ? (
+                    <Check className="w-4 h-4 text-emerald-600" />
+                  ) : (
+                    <Copy className="w-4 h-4" />
+                  )}
+                  {copied ? "Copied!" : "Copy Share Msg"}
+                </button>
               </div>
             </div>
           </div>

@@ -20,7 +20,7 @@ create table if not exists public.shops (
   city                text not null default 'Uttar Pradesh',
   district            text not null default '',
   shop_type           text not null default 'retail' check (shop_type in ('retail', 'hospital')),
-  template            text not null default 'emerald' check (template in ('emerald', 'navy', 'minimal')),
+  template            text not null default 'emerald' check (template in ('emerald', 'navy', 'teal', 'saffron', 'indigo', 'minimal')),
   plan_tier           text not null default 'starter' check (plan_tier in ('budget', 'starter', 'autosync', 'enterprise')),
   form_20             text not null,
   form_21             text not null,
@@ -58,7 +58,7 @@ create table if not exists public.medicines (
   ptr             numeric(10, 2) not null default 0,
   ptc             numeric(10, 2) not null default 0,
   mrp             numeric(10, 2) not null default 0,
-  status          text not null default 'Available' check (status in ('Available', 'Low Stock', 'Out of Stock')),
+  status          text not null default 'Available' check (status in ('Available', 'Low Stock', 'Out of Stock', '-')),
   updated_at      timestamptz not null default now(),
   created_at      timestamptz not null default now()
 );
@@ -90,7 +90,7 @@ create table if not exists public.onboarding_requests (
   id                uuid primary key default gen_random_uuid(),
   store_name        text not null,
   shop_type         text not null default 'retail' check (shop_type in ('retail', 'hospital')),
-  template          text not null default 'emerald' check (template in ('emerald', 'navy', 'minimal')),
+  template          text not null default 'emerald' check (template in ('emerald', 'navy', 'teal', 'saffron', 'indigo', 'minimal')),
   plan_tier         text not null default 'autosync' check (plan_tier in ('budget', 'starter', 'autosync', 'enterprise')),
   phone             text not null,
   form_20           text not null,
@@ -155,6 +155,13 @@ create policy "Public can view medicines of published shops"
         and s.subscription_status in ('active', 'grace')
     )
   );
+
+-- Explicit role grants (ensures service_role always has full server access)
+grant usage on schema public to anon, authenticated, service_role;
+grant all privileges on all tables in schema public to service_role;
+grant all privileges on all sequences in schema public to service_role;
+grant select on public.shops, public.medicines to anon, authenticated;
+grant insert on public.onboarding_requests to anon, authenticated;
 
 -- Allow anonymous public onboarding form inserts (optional if using service role)
 drop policy if exists "Public can submit onboarding requests" on public.onboarding_requests;

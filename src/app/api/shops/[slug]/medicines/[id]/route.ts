@@ -10,7 +10,7 @@ const patchMedSchema = z.object({
   ptr: z.coerce.number().min(0).optional(),
   ptc: z.coerce.number().min(0).optional(),
   mrp: z.coerce.number().min(0).optional(),
-  status: z.enum(["Available", "Low Stock", "Out of Stock"]).optional(),
+  status: z.enum(["Available", "Low Stock", "Out of Stock", "-"]).optional(),
 });
 
 export async function PATCH(
