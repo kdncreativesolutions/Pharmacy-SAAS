@@ -65,10 +65,15 @@ export async function POST(
       const { data } = sb.storage.from("pharmacist-photos").getPublicUrl(fileName);
       publicUrl = data.publicUrl;
     } else {
-      const uploadsDir = path.join(process.cwd(), "public", "uploads");
-      await fs.mkdir(uploadsDir, { recursive: true });
-      await fs.writeFile(path.join(uploadsDir, fileName), buffer);
-      publicUrl = `/uploads/${fileName}`;
+      try {
+        const uploadsDir = path.join(process.cwd(), "public", "uploads");
+        await fs.mkdir(uploadsDir, { recursive: true });
+        await fs.writeFile(path.join(uploadsDir, fileName), buffer);
+        publicUrl = `/uploads/${fileName}`;
+      } catch {
+        // Serverless read-only fallback: inline base64 data URI for demo mode
+        publicUrl = `data:${file.type};base64,${buffer.toString("base64")}`;
+      }
     }
 
     await updateShop(slug, {

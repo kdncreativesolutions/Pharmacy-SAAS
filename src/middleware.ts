@@ -31,6 +31,9 @@ export function middleware(req: NextRequest) {
     host !== "127.0.0.1" &&
     host !== rootDomain &&
     host !== `www.${rootDomain}` &&
+    !host.endsWith(".vercel.app") &&
+    !host.endsWith(".netlify.app") &&
+    !host.endsWith(".netlify.live") &&
     host.endsWith(`.${rootDomain}`)
   ) {
     const subdomain = host.slice(0, -1 * (rootDomain.length + 1));

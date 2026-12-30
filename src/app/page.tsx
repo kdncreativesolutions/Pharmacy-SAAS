@@ -33,21 +33,27 @@ export default async function HomePage() {
     host !== rootDomain &&
     host !== `www.${rootDomain}` &&
     !host.endsWith(`.${rootDomain}`) &&
-    !host.endsWith(".vercel.app");
+    !host.endsWith(".vercel.app") &&
+    !host.endsWith(".netlify.app") &&
+    !host.endsWith(".netlify.live");
 
   if (isCustomHost) {
-    const customShop = await getShopByCustomDomain(host);
-    if (customShop) {
-      const medicines = await listMedicines(customShop.id, { limit: 2000 });
-      return (
-        <ShopPortalView
-          shop={customShop}
-          initialMedicines={medicines}
-          liveUrl={getShopPublicUrl(customShop.slug, customShop.custom_domain)}
-          subdomainUrl={getSubdomainDisplayUrl(customShop.slug)}
-          showControlBar={false}
-        />
-      );
+    try {
+      const customShop = await getShopByCustomDomain(host);
+      if (customShop) {
+        const medicines = await listMedicines(customShop.id, { limit: 2000 });
+        return (
+          <ShopPortalView
+            shop={customShop}
+            initialMedicines={medicines}
+            liveUrl={getShopPublicUrl(customShop.slug, customShop.custom_domain)}
+            subdomainUrl={getSubdomainDisplayUrl(customShop.slug)}
+            showControlBar={false}
+          />
+        );
+      }
+    } catch (err) {
+      console.error("Custom domain lookup failed:", err);
     }
   }
 

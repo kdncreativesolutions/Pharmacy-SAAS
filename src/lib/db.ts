@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import fs from "fs/promises";
+import os from "os";
 import path from "path";
 import { hashPin } from "./auth";
 import { getDefaultMedicines, slugify } from "./defaults";
@@ -20,8 +21,12 @@ import type {
 
 // ============================================================================
 // LOCAL FILE DATABASE (Automatic fallback when Supabase env vars are empty)
+// Uses ./data/local-db.json locally, and gracefully falls back to os.tmpdir()
+// + in-memory cache on read-only serverless filesystems (e.g. Netlify/Vercel).
 // ============================================================================
 const LOCAL_DB_PATH = path.join(process.cwd(), "data", "local-db.json");
+const TMP_DB_PATH = path.join(os.tmpdir(), "medverify-local-db.json");
+let memoryDbCache: LocalDatabase | null = null;
 
 interface LocalDatabase {
   shops: Shop[];
@@ -162,34 +167,56 @@ let writeQueue: Promise<void> = Promise.resolve();
 let seedPromise: Promise<LocalDatabase> | null = null;
 
 async function readLocalDb(): Promise<LocalDatabase> {
-  try {
-    const raw = await fs.readFile(LOCAL_DB_PATH, "utf8");
-    return JSON.parse(raw) as LocalDatabase;
-  } catch {
-    if (!seedPromise) {
-      seedPromise = (async () => {
-        const seeded = createInitialSeed();
-        await writeLocalDb(seeded);
-        return seeded;
-      })().finally(() => {
-        seedPromise = null;
-      });
+  if (memoryDbCache) return memoryDbCache;
+
+  for (const candidate of [LOCAL_DB_PATH, TMP_DB_PATH]) {
+    try {
+      const raw = await fs.readFile(candidate, "utf8");
+      const parsed = JSON.parse(raw) as LocalDatabase;
+      memoryDbCache = parsed;
+      return parsed;
+    } catch {
+      // try next path
     }
-    return seedPromise;
+  }
+
+  if (!seedPromise) {
+    seedPromise = (async () => {
+      const seeded = createInitialSeed();
+      memoryDbCache = seeded;
+      await writeLocalDb(seeded);
+      return seeded;
+    })().finally(() => {
+      seedPromise = null;
+    });
+  }
+  return seedPromise;
+}
+
+async function tryWriteFile(targetPath: string, payload: string): Promise<boolean> {
+  try {
+    await fs.mkdir(path.dirname(targetPath), { recursive: true });
+    const tmpPath = `${targetPath}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`;
+    await fs.writeFile(tmpPath, payload, "utf8");
+    try {
+      await fs.rename(tmpPath, targetPath);
+    } catch {
+      await fs.writeFile(targetPath, payload, "utf8");
+      await fs.unlink(tmpPath).catch(() => {});
+    }
+    return true;
+  } catch {
+    return false;
   }
 }
 
 async function writeLocalDb(db: LocalDatabase): Promise<void> {
-  await fs.mkdir(path.dirname(LOCAL_DB_PATH), { recursive: true });
+  memoryDbCache = db;
   const payload = JSON.stringify(db, null, 2);
-  const tmpPath = `${LOCAL_DB_PATH}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`;
-  await fs.writeFile(tmpPath, payload, "utf8");
-  try {
-    await fs.rename(tmpPath, LOCAL_DB_PATH);
-  } catch {
-    // Windows fallback if destination is briefly held by another reader
-    await fs.writeFile(LOCAL_DB_PATH, payload, "utf8");
-    await fs.unlink(tmpPath).catch(() => {});
+  const wroteLocal = await tryWriteFile(LOCAL_DB_PATH, payload);
+  if (!wroteLocal) {
+    // Read-only serverless filesystem fallback (Netlify / Vercel without Supabase yet)
+    await tryWriteFile(TMP_DB_PATH, payload);
   }
 }
 
