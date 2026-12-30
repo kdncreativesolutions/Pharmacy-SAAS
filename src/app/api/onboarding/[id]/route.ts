@@ -1,0 +1,29 @@
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { isAdminAuthenticated } from "@/lib/auth";
+import { updateOnboardingStatus } from "@/lib/db";
+
+const patchSchema = z.object({
+  status: z.enum(["pending", "approved", "archived"]),
+});
+
+export async function PATCH(
+  req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  if (!(await isAdminAuthenticated())) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const { id } = await context.params;
+  const json = await req.json();
+  const parsed = patchSchema.safeParse(json);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Invalid status" }, { status: 400 });
+  }
+
+  const updated = await updateOnboardingStatus(id, parsed.data.status);
+  if (!updated) {
+    return NextResponse.json({ error: "Request not found" }, { status: 404 });
+  }
+  return NextResponse.json({ request: updated });
+}

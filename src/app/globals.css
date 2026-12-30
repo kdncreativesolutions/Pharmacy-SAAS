@@ -1,0 +1,32 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: "Inter", "Noto Sans Devanagari", system-ui, sans-serif;
+}
+
+/* Print styling for Counter QR Poster Modal */
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+  #qr-print-area,
+  #qr-print-area * {
+    visibility: visible !important;
+  }
+  #qr-print-area {
+    position: fixed !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 32px !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+  }
+}
