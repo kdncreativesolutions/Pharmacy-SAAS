@@ -33,7 +33,7 @@ export async function GET(req: NextRequest) {
       return new NextResponse(svg, {
         headers: {
           "Content-Type": "image/svg+xml; charset=utf-8",
-          "Cache-Control": "public, max-age=300",
+          "Cache-Control": "no-store",
         },
       });
     }
@@ -48,7 +48,7 @@ export async function GET(req: NextRequest) {
     return new NextResponse(new Uint8Array(buffer), {
       headers: {
         "Content-Type": "image/png",
-        "Cache-Control": "public, max-age=300",
+        "Cache-Control": "no-store",
       },
     });
   } catch {

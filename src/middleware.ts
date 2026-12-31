@@ -48,5 +48,8 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  // Never run Edge Middleware on /admin, /api, /portal, /uploads, or static assets
+  matcher: [
+    "/((?!_next/static|_next/image|favicon\\.ico|robots\\.txt|sitemap\\.xml|admin|api|portal|uploads).*)",
+  ],
 };

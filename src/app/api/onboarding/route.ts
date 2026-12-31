@@ -123,7 +123,7 @@ export async function POST(req: NextRequest) {
 
     const { request, shop } = await submitOnboardingRequest(parsed.data);
 
-    let importedMedicines = 12;
+    let importedMedicines = 0;
     if (parsedStock && parsedStock.rows.length > 0) {
       const res = await replaceMedicinesBulk(shop.id, parsedStock.rows, {
         mode: "replace",

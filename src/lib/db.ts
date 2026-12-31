@@ -284,21 +284,31 @@ async function ensureUniqueSlug(desired: string): Promise<string> {
 // ============================================================================
 // SHOPS REPOSITORY
 // ============================================================================
+// Lightweight column list for dashboard/shops tables (omits PIN hash & photo payload)
+const SHOP_LIST_COLUMNS =
+  "id,slug,custom_domain,name,city,district,shop_type,template,plan_tier,form_20,form_21,owner_name,address,phone,timings,pharmacist_name,pharmacist_qual,uppc_reg_no,pharmacist_consent,subscription_status,renewal_date,is_published,stock_last_updated,created_at,updated_at";
+
 export async function listShops(): Promise<PublicShop[]> {
   if (isSupabaseConfigured()) {
     const sb = getSupabaseAdmin();
     const { data, error } = await sb
       .from("shops")
-      .select("*")
+      .select(SHOP_LIST_COLUMNS)
       .order("created_at", { ascending: false });
     if (error) throw new Error(error.message);
-    return (data || []).map((s) => toPublicShop(s as Shop));
+    return ((data || []) as Omit<PublicShop, "pharmacist_photo_url">[]).map((s) => ({
+      ...s,
+      pharmacist_photo_url: "",
+    }));
   }
 
   const db = await readLocalDb();
   return [...db.shops]
     .sort((a, b) => b.created_at.localeCompare(a.created_at))
-    .map(toPublicShop);
+    .map((s) => ({
+      ...toPublicShop(s),
+      pharmacist_photo_url: "",
+    }));
 }
 
 export async function getShopBySlug(
@@ -415,7 +425,8 @@ export async function createShop(input: CreateShopInput): Promise<PublicShop> {
     updated_at: ts,
   };
 
-  const seedMeds = input.seed_medicines !== false ? getDefaultMedicines() : [];
+  // Never auto-seed 12 fake medicines on new stores; keep BLANK unless user uploads Excel/CSV
+  const seedMeds = input.seed_medicines === true ? getDefaultMedicines() : [];
 
   if (isSupabaseConfigured()) {
     const sb = getSupabaseAdmin();
@@ -594,7 +605,7 @@ export async function listMedicines(
     const sb = getSupabaseAdmin();
     let query = sb
       .from("medicines")
-      .select("*")
+      .select("id,shop_id,brand,generic_salt,manufacturer,ptr,ptc,mrp,status,updated_at,created_at")
       .eq("shop_id", shopId)
       .order("brand", { ascending: true })
       .limit(limit);
@@ -664,17 +675,19 @@ export async function addMedicine(
       .select("*")
       .single();
     if (error) throw new Error(error.message);
-    await sb
-      .from("shops")
-      .update({ stock_last_updated: ts })
-      .eq("id", shopId);
-    await sb.from("stock_audit_logs").insert({
-      shop_id: shopId,
-      action: "manual_add",
-      item_count: 1,
-      performed_by: input.performed_by || "Master Admin",
-      summary: `Added medicine: ${row.brand} (${row.status})`,
-    });
+    await Promise.all([
+      sb
+        .from("shops")
+        .update({ stock_last_updated: ts })
+        .eq("id", shopId),
+      sb.from("stock_audit_logs").insert({
+        shop_id: shopId,
+        action: "manual_add",
+        item_count: 1,
+        performed_by: input.performed_by || "Master Admin",
+        summary: `Added medicine: ${row.brand} (${row.status})`,
+      }),
+    ]);
     return normalizeMedicine(data as Record<string, unknown>);
   }
 
@@ -728,22 +741,24 @@ export async function updateMedicine(
       .update({ ...patch, updated_at: ts })
       .eq("id", medicineId)
       .eq("shop_id", shopId)
-      .select("*")
+      .select("id,shop_id,brand,generic_salt,manufacturer,ptr,ptc,mrp,status,updated_at,created_at")
       .maybeSingle();
     if (error) throw new Error(error.message);
     if (!data) return null;
 
-    await sb
-      .from("shops")
-      .update({ stock_last_updated: ts })
-      .eq("id", shopId);
-    await sb.from("stock_audit_logs").insert({
-      shop_id: shopId,
-      action: "status_change",
-      item_count: 1,
-      performed_by: performed_by || "Master Admin",
-      summary: `Updated ${data.brand} → ${data.status}`,
-    });
+    await Promise.all([
+      sb
+        .from("shops")
+        .update({ stock_last_updated: ts })
+        .eq("id", shopId),
+      sb.from("stock_audit_logs").insert({
+        shop_id: shopId,
+        action: "status_change",
+        item_count: 1,
+        performed_by: performed_by || "Master Admin",
+        summary: `Updated ${data.brand} → ${data.status}`,
+      }),
+    ]);
     return normalizeMedicine(data as Record<string, unknown>);
   }
 
@@ -849,18 +864,19 @@ export async function replaceMedicinesBulk(
       if (insErr) throw new Error(insErr.message);
     }
 
-    await sb
-      .from("shops")
-      .update({ stock_last_updated: ts })
-      .eq("id", shopId);
-
-    await sb.from("stock_audit_logs").insert({
-      shop_id: shopId,
-      action: "csv_import",
-      item_count: rows.length,
-      performed_by: meta.performed_by || "Master Admin",
-      summary: `${meta.mode === "replace" ? "Replaced" : "Appended"} ${rows.length} medicines via ${meta.detectedFormat}`,
-    });
+    await Promise.all([
+      sb
+        .from("shops")
+        .update({ stock_last_updated: ts })
+        .eq("id", shopId),
+      sb.from("stock_audit_logs").insert({
+        shop_id: shopId,
+        action: "csv_import",
+        item_count: rows.length,
+        performed_by: meta.performed_by || "Master Admin",
+        summary: `${meta.mode === "replace" ? "Replaced" : "Appended"} ${rows.length} medicines via ${meta.detectedFormat}`,
+      }),
+    ]);
 
     return { imported: rows.length, stock_last_updated: ts };
   }
@@ -912,19 +928,17 @@ export async function confirmWeeklyStock(
       .eq("shop_id", shopId);
 
     const itemCount = count ?? 0;
-    const { error } = await sb
-      .from("shops")
-      .update({ stock_last_updated: ts })
-      .eq("id", shopId);
-    if (error) throw new Error(error.message);
-
-    await sb.from("stock_audit_logs").insert({
-      shop_id: shopId,
-      action: "one_click_confirm",
-      item_count: itemCount,
-      performed_by: performedBy,
-      summary: `Weekly stock confirmed unchanged (${itemCount} items)`,
-    });
+    // Run shop update and audit log in parallel (saves round-trip latency)
+    await Promise.all([
+      sb.from("shops").update({ stock_last_updated: ts }).eq("id", shopId),
+      sb.from("stock_audit_logs").insert({
+        shop_id: shopId,
+        action: "one_click_confirm",
+        item_count: itemCount,
+        performed_by: performedBy,
+        summary: `Weekly stock confirmed unchanged (${itemCount} items)`,
+      }),
+    ]);
 
     return { stock_last_updated: ts, item_count: itemCount };
   }
@@ -1030,7 +1044,7 @@ export interface SubmitOnboardingInput {
 export async function submitOnboardingRequest(
   input: SubmitOnboardingInput
 ): Promise<{ request: OnboardingRequest; shop: PublicShop }> {
-  // Automatically provision a live shop so the user immediately gets a working URL & QR code
+  // Create shop as DRAFT (unpublished) with ZERO default medicines until Admin approves!
   const shop = await createShop({
     name: input.store_name,
     city: input.city || "Uttar Pradesh",
@@ -1045,6 +1059,8 @@ export async function submitOnboardingRequest(
     uppc_reg_no: input.uppc_reg_no,
     address: input.address,
     pharmacist_consent: input.consent_accepted,
+    is_published: false,
+    seed_medicines: false,
     performed_by: "Public Onboarding Form",
   });
 
@@ -1091,6 +1107,21 @@ export async function submitOnboardingRequest(
   return { request, shop };
 }
 
+export async function countPendingOnboardingRequests(): Promise<number> {
+  if (isSupabaseConfigured()) {
+    const sb = getSupabaseAdmin();
+    const { count, error } = await sb
+      .from("onboarding_requests")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "pending");
+    if (error) return 0;
+    return count ?? 0;
+  }
+
+  const db = await readLocalDb();
+  return db.onboarding_requests.filter((r) => r.status === "pending").length;
+}
+
 export async function listOnboardingRequests(): Promise<OnboardingRequest[]> {
   if (isSupabaseConfigured()) {
     const sb = getSupabaseAdmin();
@@ -1121,13 +1152,43 @@ export async function updateOnboardingStatus(
       .select("*")
       .maybeSingle();
     if (error) throw new Error(error.message);
-    return (data as OnboardingRequest) || null;
+    if (!data) return null;
+
+    // Publish shop LIVE when approved; unpublish if archived
+    const req = data as OnboardingRequest;
+    if (req.generated_shop_id) {
+      if (status === "approved") {
+        await sb
+          .from("shops")
+          .update({ is_published: true, subscription_status: "active" })
+          .eq("id", req.generated_shop_id);
+      } else if (status === "archived") {
+        await sb
+          .from("shops")
+          .update({ is_published: false })
+          .eq("id", req.generated_shop_id);
+      }
+    }
+
+    return req;
   }
 
   return mutateLocalDb((db) => {
     const found = db.onboarding_requests.find((r) => r.id === id);
     if (!found) return null;
     found.status = status;
+    if (found.generated_shop_id) {
+      const shop = db.shops.find((s) => s.id === found.generated_shop_id);
+      if (shop) {
+        if (status === "approved") {
+          shop.is_published = true;
+          shop.subscription_status = "active";
+        } else if (status === "archived") {
+          shop.is_published = false;
+        }
+        shop.updated_at = nowIso();
+      }
+    }
     return found;
   });
 }

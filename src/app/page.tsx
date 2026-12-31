@@ -31,11 +31,11 @@ export default async function HomePage() {
     try {
       const customShop = await getShopByCustomDomain(host);
       if (customShop) {
-        if (
-          !customShop.is_published ||
-          customShop.subscription_status === "suspended"
-        ) {
-          return <PharmacyPausedView shop={customShop} />;
+        if (customShop.subscription_status === "suspended") {
+          return <PharmacyPausedView shop={customShop} mode="paused" />;
+        }
+        if (!customShop.is_published) {
+          return <PharmacyPausedView shop={customShop} mode="pending" />;
         }
         const medicines = await listMedicines(customShop.id, { limit: 2000 });
         const customLiveUrl = getShopPublicUrl(

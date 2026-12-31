@@ -4,11 +4,18 @@ import type { PublicShop } from "@/lib/types";
 
 interface PharmacyPausedViewProps {
   shop: PublicShop;
+  mode?: "paused" | "pending";
 }
 
-export function PharmacyPausedView({ shop }: PharmacyPausedViewProps) {
+export function PharmacyPausedView({
+  shop,
+  mode = "paused",
+}: PharmacyPausedViewProps) {
+  const isPending = mode === "pending";
   const renewUrl = buildAgencyWhatsAppUrl(
-    `Namaste! I want to renew/reactivate the website for *${shop.name}* (/${shop.slug}).`
+    isPending
+      ? `Namaste! I submitted my pharmacy registration for *${shop.name}*. Please review and approve my website.`
+      : `Namaste! I want to renew/reactivate the website for *${shop.name}* (/${shop.slug}).`
   );
 
   return (
@@ -21,7 +28,7 @@ export function PharmacyPausedView({ shop }: PharmacyPausedViewProps) {
           </div>
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-[11px] font-semibold text-amber-200 mb-3">
             <AlertCircle className="w-3.5 h-3.5" />
-            Subscription Renewal Required
+            {isPending ? "Pending Admin Approval" : "Subscription Renewal Required"}
           </div>
           <h1 className="text-2xl font-extrabold leading-tight">{shop.name}</h1>
           <p className="text-xs text-slate-300 mt-1.5">{shop.city}</p>
@@ -31,16 +38,19 @@ export function PharmacyPausedView({ shop }: PharmacyPausedViewProps) {
         <div className="p-6 sm:p-8 space-y-5">
           <div className="space-y-2">
             <p className="text-sm font-bold text-slate-900">
-              This pharmacy website is temporarily paused.
+              {isPending
+                ? "This pharmacy website is awaiting verification & approval."
+                : "This pharmacy website is temporarily paused."}
             </p>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              This site is currently offline pending subscription renewal. If you
-              are the store owner, please renew your annual plan or contact
-              support to restore your website immediately.
+              {isPending
+                ? "Your details have been received. Once our team approves your store details, this website and Counter QR code will go live automatically."
+                : "This site is currently offline pending subscription renewal. If you are the store owner, please renew your annual plan or contact support to restore your website immediately."}
             </p>
             <p className="text-xs text-emerald-800 font-semibold bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-2.5 mt-3 leading-relaxed">
-              यह मेडिकल स्टोर वेबसाइट अस्थायी रूप से बंद है। वेबसाइट दोबारा चालू
-              करने के लिए कृपया सदस्यता का नवीनीकरण करें या सपोर्ट से संपर्क करें।
+              {isPending
+                ? "आपकी फार्मेसी का विवरण प्राप्त हो गया है। एडमिन अप्रूवल के बाद यह वेबसाइट लाइव हो जाएगी।"
+                : "यह मेडिकल स्टोर वेबसाइट अस्थायी रूप से बंद है। वेबसाइट दोबारा चालू करने के लिए कृपया सदस्यता का नवीनीकरण करें या सपोर्ट से संपर्क करें।"}
             </p>
           </div>
 

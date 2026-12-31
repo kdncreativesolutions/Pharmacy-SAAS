@@ -431,7 +431,11 @@ export function ShopPortalView({
 
               {filteredMedicines.length === 0 ? (
                 <div className="py-12 text-center text-sm text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-300">
-                  {t.noResults}
+                  {initialMedicines.length === 0
+                    ? lang === "hi"
+                      ? "अभी कोई दवा सूचीबद्ध नहीं है।"
+                      : "No medicines listed yet."
+                    : t.noResults}
                 </div>
               ) : (
                 <>
