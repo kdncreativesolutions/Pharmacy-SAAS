@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   ADMIN_COOKIE_NAME,
+  ADMIN_SESSION_TTL_SECONDS,
   createAdminSessionToken,
   getAdminPassword,
   safeComparePassword,
@@ -28,7 +29,7 @@ export async function POST(req: NextRequest) {
       sameSite: "lax",
       secure: isHttps,
       path: "/",
-      maxAge: 60 * 60 * 24 * 7,
+      maxAge: ADMIN_SESSION_TTL_SECONDS, // 15 minutes
     });
     return res;
   } catch {
