@@ -32,7 +32,18 @@ import { WhatsAppFloat } from "./WhatsAppFloat";
 
 export function LandingPageClient() {
   const [lang, setLang] = useState<Lang>("en");
+  const [selectedPlan, setSelectedPlan] = useState<"starter" | "autosync" | "enterprise">("starter");
+  const [planTrigger, setPlanTrigger] = useState(0);
   const isHi = lang === "hi";
+
+  function handleSelectPlan(plan: "starter" | "autosync" | "enterprise") {
+    setSelectedPlan(plan);
+    setPlanTrigger((n) => n + 1);
+    const el = document.getElementById("register");
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-slate-900">
@@ -517,12 +528,13 @@ export function LandingPageClient() {
                     </li>
                   </ul>
                 </div>
-                <a
-                  href="#register"
+                <button
+                  type="button"
+                  onClick={() => handleSelectPlan("starter")}
                   className="mt-8 block w-full text-center py-3 rounded-xl border border-emerald-700 text-emerald-700 hover:bg-emerald-50 font-semibold text-sm transition"
                 >
                   {isHi ? "Retail Starter चुनें" : "Choose Retail Starter"}
-                </a>
+                </button>
               </div>
 
               {/* Tier 2 */}
@@ -583,12 +595,13 @@ export function LandingPageClient() {
                     </li>
                   </ul>
                 </div>
-                <a
-                  href="#register"
+                <button
+                  type="button"
+                  onClick={() => handleSelectPlan("autosync")}
                   className="mt-8 block w-full text-center py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm shadow transition"
                 >
                   {isHi ? "Retail Auto-Sync चुनें" : "Choose Retail Auto-Sync"}
-                </a>
+                </button>
               </div>
 
               {/* Tier 3 */}
@@ -636,12 +649,13 @@ export function LandingPageClient() {
                     </li>
                   </ul>
                 </div>
-                <a
-                  href="#register"
+                <button
+                  type="button"
+                  onClick={() => handleSelectPlan("enterprise")}
                   className="mt-8 block w-full text-center py-3 rounded-xl border border-slate-800 text-slate-900 hover:bg-slate-100 font-semibold text-sm transition"
                 >
                   {isHi ? "Hospital Enterprise चुनें" : "Choose Hospital Enterprise"}
-                </a>
+                </button>
               </div>
             </div>
           </div>
@@ -650,7 +664,7 @@ export function LandingPageClient() {
         {/* REGISTRATION FORM */}
         <section id="register" className="bg-[#0A2240] py-14 sm:py-16">
           <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-            <OnboardingForm />
+            <OnboardingForm selectedPlan={selectedPlan} planTrigger={planTrigger} />
           </div>
         </section>
 
