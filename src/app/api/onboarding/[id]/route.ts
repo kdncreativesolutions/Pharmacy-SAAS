@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { isAdminAuthenticated } from "@/lib/auth";
@@ -25,6 +26,10 @@ export async function PATCH(
   if (!updated) {
     return NextResponse.json({ error: "Request not found" }, { status: 404 });
   }
+  revalidatePath("/admin");
+  revalidatePath("/admin/shops");
+  revalidatePath("/admin/leads");
+  revalidatePath("/", "layout");
   return NextResponse.json({ request: updated });
 }
 
@@ -40,5 +45,7 @@ export async function DELETE(
   if (!deleted) {
     return NextResponse.json({ error: "Lead not found" }, { status: 404 });
   }
+  revalidatePath("/admin");
+  revalidatePath("/admin/leads");
   return NextResponse.json({ ok: true });
 }

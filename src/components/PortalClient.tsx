@@ -5,10 +5,14 @@ import Link from "next/link";
 import {
   ArrowLeft,
   CheckCircle2,
+  Download,
+  FileSpreadsheet,
   KeyRound,
   Loader2,
   Lock,
+  LogOut,
   Search,
+  Upload,
 } from "lucide-react";
 import { formatIndianDate } from "@/lib/defaults";
 import type { Medicine, MedicineStatus } from "@/lib/types";
@@ -21,12 +25,18 @@ interface PortalClientProps {
   initialMedicines: Medicine[];
 }
 
-const NEXT_STATUS: Record<MedicineStatus, MedicineStatus> = {
-  Available: "Low Stock",
-  "Low Stock": "Out of Stock",
-  "Out of Stock": "-",
-  "-": "Available",
-};
+function statusSelectClass(status: MedicineStatus): string {
+  if (status === "Available") {
+    return "bg-emerald-50 text-emerald-800 border-emerald-300";
+  }
+  if (status === "Low Stock") {
+    return "bg-amber-50 text-amber-800 border-amber-300";
+  }
+  if (status === "Out of Stock") {
+    return "bg-rose-50 text-rose-800 border-rose-300";
+  }
+  return "bg-slate-100 text-slate-600 border-slate-300";
+}
 
 export function PortalClient({
   slug,
@@ -43,6 +53,9 @@ export function PortalClient({
   const [lastUpdated, setLastUpdated] = useState(initialLastUpdated);
   const [medicines, setMedicines] = useState<Medicine[]>(initialMedicines);
   const [search, setSearch] = useState("");
+  const [stockFile, setStockFile] = useState<File | null>(null);
+  const [uploadMode, setUploadMode] = useState<"merge" | "append" | "replace">("merge");
+  const [uploading, setUploading] = useState(false);
   const [toast, setToast] = useState("");
 
   function showToast(msg: string) {
@@ -96,21 +109,75 @@ export function PortalClient({
     }
   }
 
-  async function handleCycleStatus(med: Medicine) {
-    const next = NEXT_STATUS[med.status];
+  async function handleChangeStatus(med: Medicine, next: MedicineStatus) {
+    const prevList = medicines;
+    setMedicines((prev) =>
+      prev.map((item) => (item.id === med.id ? { ...item, status: next } : item))
+    );
     const res = await fetch(`/api/shops/${slug}/medicines/${med.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status: next }),
     });
-    if (res.ok) {
-      const data = await res.json();
-      setMedicines((prev) =>
-        prev.map((item) => (item.id === med.id ? data.medicine : item))
-      );
-      setLastUpdated(new Date().toISOString());
-      showToast(`${med.brand} → ${next}`);
+    if (!res.ok) {
+      setMedicines(prevList);
+      const data = await res.json().catch(() => ({}));
+      showToast(data.error || "Failed to update status.");
+      return;
     }
+    const data = await res.json();
+    setMedicines((prev) =>
+      prev.map((item) => (item.id === med.id ? data.medicine : item))
+    );
+    setLastUpdated(new Date().toISOString());
+    showToast(`${med.brand} → ${next}`);
+  }
+
+  async function handleOwnerExcelUpload() {
+    if (!stockFile) {
+      showToast("Please select an Excel (.xlsx/.xls) or CSV file first.");
+      return;
+    }
+    setUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", stockFile);
+      fd.append("mode", uploadMode);
+      const res = await fetch(`/api/shops/${slug}/import-csv`, {
+        method: "POST",
+        body: fd,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || "Upload failed. Please check the file.");
+        return;
+      }
+      setStockFile(null);
+      setLastUpdated(data.stock_last_updated);
+      const medRes = await fetch(`/api/shops/${slug}/medicines`);
+      if (medRes.ok) {
+        const medData = await medRes.json();
+        setMedicines(medData.medicines || []);
+      }
+      if (data.mode === "merge") {
+        showToast(
+          `Updated ${data.updated ?? 0} existing • Added ${data.added ?? 0} new medicines!`
+        );
+      } else {
+        showToast(`Uploaded ${data.imported} medicines successfully!`);
+      }
+    } catch {
+      showToast("Network error during upload.");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function handlePortalLogout() {
+    await fetch("/api/portal/logout", { method: "POST" }).catch(() => {});
+    setAuthenticated(false);
+    setPin("");
+    setMedicines([]);
   }
 
   const filtered = medicines.filter((m) => {
@@ -150,7 +217,7 @@ export function PortalClient({
                   required
                   value={pin}
                   onChange={(e) => setPin(e.target.value)}
-                  placeholder="Enter PIN (demo: 1234)"
+                  placeholder="Enter your 4-digit PIN"
                   className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 text-sm tracking-widest focus:ring-2 focus:ring-emerald-600 outline-none"
                 />
               </div>
@@ -190,12 +257,22 @@ export function PortalClient({
               Owner Weekly Stock Portal
             </div>
           </div>
-          <Link
-            href={`/${slug}`}
-            className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            View Live Page →
-          </Link>
+          <div className="flex items-center gap-2 shrink-0">
+            <Link
+              href={`/${slug}`}
+              className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              View Live Page →
+            </Link>
+            <button
+              type="button"
+              onClick={() => void handlePortalLogout()}
+              className="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-semibold inline-flex items-center gap-1"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              Logout
+            </button>
+          </div>
         </div>
       </div>
 
@@ -221,6 +298,92 @@ export function PortalClient({
           </button>
         </div>
 
+        {/* Self-Service Excel / CSV Stock Upload (Smart 3-Mode) */}
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                <FileSpreadsheet className="w-4 h-4 text-emerald-700" />
+                Upload Daily / Weekly Excel Stock
+              </div>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                Update your medicines directly without calling admin support.
+              </p>
+            </div>
+            <div className="flex gap-1.5">
+              <a
+                href="/api/template?format=xlsx"
+                className="px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold inline-flex items-center gap-1"
+              >
+                <Download className="w-3 h-3" /> Blank Excel
+              </a>
+              <a
+                href="/api/template?format=csv"
+                className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-slate-700 text-[11px] font-bold inline-flex items-center gap-1"
+              >
+                <Download className="w-3 h-3" /> Blank CSV
+              </a>
+            </div>
+          </div>
+
+          <label className="flex items-center justify-between gap-3 p-3 rounded-xl border-2 border-dashed border-emerald-300 bg-emerald-50/40 cursor-pointer">
+            <span className="text-xs font-semibold text-slate-700 truncate">
+              {stockFile
+                ? `Selected: ${stockFile.name}`
+                : "Select Excel (.xlsx / .xls) or CSV file"}
+            </span>
+            <Upload className="w-4 h-4 text-emerald-700 shrink-0" />
+            <input
+              type="file"
+              accept=".xlsx,.xls,.csv"
+              onChange={(e) => setStockFile(e.target.files?.[0] || null)}
+              className="hidden"
+            />
+          </label>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            {(
+              [
+                ["merge", "Keep Old + Update Name", "Best for daily stock changes"],
+                ["append", "Keep Old + Add New", "Adds rows without replacing"],
+                ["replace", "Replace Entire List", "Clears old & uploads fresh"],
+              ] as const
+            ).map(([val, title, sub]) => (
+              <button
+                key={val}
+                type="button"
+                onClick={() => setUploadMode(val)}
+                className={`text-left p-2.5 rounded-xl border-2 transition ${
+                  uploadMode === val
+                    ? val === "replace"
+                      ? "border-rose-500 bg-rose-50"
+                      : "border-emerald-600 bg-emerald-50"
+                    : "border-slate-200 bg-white"
+                }`}
+              >
+                <div className="text-[11px] font-extrabold text-slate-900">
+                  {title}
+                </div>
+                <div className="text-[10px] text-slate-500">{sub}</div>
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            disabled={uploading || !stockFile}
+            onClick={() => void handleOwnerExcelUpload()}
+            className="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-bold shadow inline-flex items-center justify-center gap-2"
+          >
+            {uploading ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Upload className="w-4 h-4" />
+            )}
+            {uploading ? "Uploading..." : "Upload & Update Live Website"}
+          </button>
+        </div>
+
         {/* Toggle List */}
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
           <div className="relative mb-4">
@@ -234,42 +397,37 @@ export function PortalClient({
             />
           </div>
           <p className="text-[11px] text-slate-500 mb-3">
-            Tap any status badge to cycle: Available → Low Stock → Out of Stock.
+            Use the status dropdown on any medicine to update availability instantly.
           </p>
 
           <div className="divide-y divide-slate-100">
-            {filtered.map((m) => {
-              const cls =
-                m.status === "Available"
-                  ? "bg-emerald-100 text-emerald-800 border-emerald-200"
-                  : m.status === "Low Stock"
-                    ? "bg-amber-100 text-amber-800 border-amber-200"
-                    : m.status === "Out of Stock"
-                      ? "bg-rose-100 text-rose-800 border-rose-200"
-                      : "bg-slate-100 text-slate-600 border-slate-300";
-              return (
-                <div
-                  key={m.id}
-                  className="py-3 flex items-center justify-between gap-3"
-                >
-                  <div className="min-w-0">
-                    <div className="font-bold text-sm text-slate-900 truncate">
-                      {m.brand}
-                    </div>
-                    <div className="text-xs text-slate-500 truncate">
-                      {m.generic_salt}
-                    </div>
+            {filtered.map((m) => (
+              <div
+                key={m.id}
+                className="py-3 flex items-center justify-between gap-3"
+              >
+                <div className="min-w-0">
+                  <div className="font-bold text-sm text-slate-900 truncate">
+                    {m.brand}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleCycleStatus(m)}
-                    className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition hover:opacity-80 ${cls}`}
-                  >
-                    {m.status}
-                  </button>
+                  <div className="text-xs text-slate-500 truncate">
+                    {m.generic_salt}
+                  </div>
                 </div>
-              );
-            })}
+                <select
+                  value={m.status}
+                  onChange={(e) =>
+                    void handleChangeStatus(m, e.target.value as MedicineStatus)
+                  }
+                  className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold border outline-none cursor-pointer ${statusSelectClass(m.status)}`}
+                >
+                  <option value="Available">Available</option>
+                  <option value="Low Stock">Low Stock</option>
+                  <option value="Out of Stock">Out of Stock</option>
+                  <option value="-">-</option>
+                </select>
+              </div>
+            ))}
           </div>
         </div>
       </div>

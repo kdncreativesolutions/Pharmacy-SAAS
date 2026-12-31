@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { PortalClient } from "@/components/PortalClient";
-import { getPortalSession, isAdminAuthenticated } from "@/lib/auth";
+import { getPortalSession } from "@/lib/auth";
 import { getShopBySlug, listMedicines } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -16,9 +16,9 @@ export default async function ShopOwnerPortalPage({
     notFound();
   }
 
-  const isAdmin = await isAdminAuthenticated();
+  // Strictly require this pharmacy's own PIN session (never auto-login from /admin)
   const portal = await getPortalSession(shop.slug);
-  const authenticated = Boolean(isAdmin || portal);
+  const authenticated = Boolean(portal);
 
   const medicines = authenticated ? await listMedicines(shop.id, { limit: 1000 }) : [];
 

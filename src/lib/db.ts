@@ -828,6 +828,10 @@ export async function deleteMedicine(
   });
 }
 
+function normalizeBrandKey(name: string): string {
+  return name.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
 export async function replaceMedicinesBulk(
   shopId: string,
   rows: Array<{
@@ -839,60 +843,202 @@ export async function replaceMedicinesBulk(
     mrp: number;
     status: MedicineStatus;
   }>,
-  meta: { mode: "replace" | "append"; detectedFormat: string; performed_by?: string }
-): Promise<{ imported: number; stock_last_updated: string }> {
+  meta: {
+    mode: "replace" | "append" | "merge";
+    detectedFormat: string;
+    performed_by?: string;
+  }
+): Promise<{
+  imported: number;
+  updated: number;
+  added: number;
+  stock_last_updated: string;
+}> {
   const ts = nowIso();
+
+  // Deduplicate incoming rows by brand name in merge mode (last row wins)
+  const dedupedRows =
+    meta.mode === "merge"
+      ? Array.from(
+          rows.reduce((map, r) => {
+            map.set(normalizeBrandKey(r.brand), r);
+            return map;
+          }, new Map<string, (typeof rows)[number]>()).values()
+        )
+      : rows;
 
   if (isSupabaseConfigured()) {
     const sb = getSupabaseAdmin();
+    let updatedCount = 0;
+    let addedCount = 0;
+
     if (meta.mode === "replace") {
       const { error: delErr } = await sb
         .from("medicines")
         .delete()
         .eq("shop_id", shopId);
       if (delErr) throw new Error(delErr.message);
+
+      const chunkSize = 500;
+      for (let i = 0; i < dedupedRows.length; i += chunkSize) {
+        const chunk = dedupedRows.slice(i, i + chunkSize).map((r) => ({
+          shop_id: shopId,
+          ...r,
+        }));
+        const { error: insErr } = await sb.from("medicines").insert(chunk);
+        if (insErr) throw new Error(insErr.message);
+      }
+      addedCount = dedupedRows.length;
+    } else if (meta.mode === "merge") {
+      const { data: existing, error: fetchErr } = await sb
+        .from("medicines")
+        .select("id, brand")
+        .eq("shop_id", shopId)
+        .limit(10000);
+      if (fetchErr) throw new Error(fetchErr.message);
+
+      const existingMap = new Map<string, string>();
+      for (const m of existing || []) {
+        existingMap.set(normalizeBrandKey(String(m.brand || "")), String(m.id));
+      }
+
+      const toInsert: Array<{ shop_id: string } & (typeof rows)[number]> = [];
+      const toUpdate: Array<{ id: string; row: (typeof rows)[number] }> = [];
+
+      for (const r of dedupedRows) {
+        const matchId = existingMap.get(normalizeBrandKey(r.brand));
+        if (matchId) {
+          toUpdate.push({ id: matchId, row: r });
+        } else {
+          toInsert.push({ shop_id: shopId, ...r });
+        }
+      }
+
+      // Insert new medicines in chunks of 500
+      const chunkSize = 500;
+      for (let i = 0; i < toInsert.length; i += chunkSize) {
+        const { error: insErr } = await sb
+          .from("medicines")
+          .insert(toInsert.slice(i, i + chunkSize));
+        if (insErr) throw new Error(insErr.message);
+      }
+      addedCount = toInsert.length;
+
+      // Update matched existing medicines in fast parallel batches of 25
+      const batchSize = 25;
+      for (let i = 0; i < toUpdate.length; i += batchSize) {
+        const batch = toUpdate.slice(i, i + batchSize);
+        const results = await Promise.all(
+          batch.map(({ id, row }) =>
+            sb
+              .from("medicines")
+              .update({
+                brand: row.brand,
+                generic_salt: row.generic_salt,
+                manufacturer: row.manufacturer,
+                ptr: row.ptr,
+                ptc: row.ptc,
+                mrp: row.mrp,
+                status: row.status,
+                updated_at: ts,
+              })
+              .eq("id", id)
+              .eq("shop_id", shopId)
+          )
+        );
+        const firstErr = results.find((r) => r.error)?.error;
+        if (firstErr) throw new Error(firstErr.message);
+      }
+      updatedCount = toUpdate.length;
+    } else {
+      // append mode: always insert as new rows
+      const chunkSize = 500;
+      for (let i = 0; i < dedupedRows.length; i += chunkSize) {
+        const chunk = dedupedRows.slice(i, i + chunkSize).map((r) => ({
+          shop_id: shopId,
+          ...r,
+        }));
+        const { error: insErr } = await sb.from("medicines").insert(chunk);
+        if (insErr) throw new Error(insErr.message);
+      }
+      addedCount = dedupedRows.length;
     }
 
-    // Batch insert in chunks of 500 for large 5,000+ SKU files
-    const chunkSize = 500;
-    for (let i = 0; i < rows.length; i += chunkSize) {
-      const chunk = rows.slice(i, i + chunkSize).map((r) => ({
-        shop_id: shopId,
-        ...r,
-      }));
-      const { error: insErr } = await sb.from("medicines").insert(chunk);
-      if (insErr) throw new Error(insErr.message);
-    }
+    const summary =
+      meta.mode === "merge"
+        ? `Smart merge: updated ${updatedCount}, added ${addedCount} medicines via ${meta.detectedFormat}`
+        : `${meta.mode === "replace" ? "Replaced" : "Appended"} ${addedCount} medicines via ${meta.detectedFormat}`;
 
     await Promise.all([
-      sb
-        .from("shops")
-        .update({ stock_last_updated: ts })
-        .eq("id", shopId),
+      sb.from("shops").update({ stock_last_updated: ts }).eq("id", shopId),
       sb.from("stock_audit_logs").insert({
         shop_id: shopId,
         action: "csv_import",
-        item_count: rows.length,
+        item_count: updatedCount + addedCount,
         performed_by: meta.performed_by || "Master Admin",
-        summary: `${meta.mode === "replace" ? "Replaced" : "Appended"} ${rows.length} medicines via ${meta.detectedFormat}`,
+        summary,
       }),
     ]);
 
-    return { imported: rows.length, stock_last_updated: ts };
+    return {
+      imported: updatedCount + addedCount,
+      updated: updatedCount,
+      added: addedCount,
+      stock_last_updated: ts,
+    };
   }
 
   return mutateLocalDb((db) => {
+    let updatedCount = 0;
+    let addedCount = 0;
+
     if (meta.mode === "replace") {
       db.medicines = db.medicines.filter((m) => m.shop_id !== shopId);
+      const inserted: Medicine[] = dedupedRows.map((r) => ({
+        id: crypto.randomUUID(),
+        shop_id: shopId,
+        ...r,
+        updated_at: ts,
+        created_at: ts,
+      }));
+      db.medicines.unshift(...inserted);
+      addedCount = inserted.length;
+    } else if (meta.mode === "merge") {
+      const existingMap = new Map<string, Medicine>();
+      for (const m of db.medicines) {
+        if (m.shop_id === shopId) {
+          existingMap.set(normalizeBrandKey(m.brand), m);
+        }
+      }
+      const inserted: Medicine[] = [];
+      for (const r of dedupedRows) {
+        const match = existingMap.get(normalizeBrandKey(r.brand));
+        if (match) {
+          Object.assign(match, r, { updated_at: ts });
+          updatedCount++;
+        } else {
+          inserted.push({
+            id: crypto.randomUUID(),
+            shop_id: shopId,
+            ...r,
+            updated_at: ts,
+            created_at: ts,
+          });
+          addedCount++;
+        }
+      }
+      if (inserted.length > 0) db.medicines.unshift(...inserted);
+    } else {
+      const inserted: Medicine[] = dedupedRows.map((r) => ({
+        id: crypto.randomUUID(),
+        shop_id: shopId,
+        ...r,
+        updated_at: ts,
+        created_at: ts,
+      }));
+      db.medicines.unshift(...inserted);
+      addedCount = inserted.length;
     }
-    const inserted: Medicine[] = rows.map((r) => ({
-      id: crypto.randomUUID(),
-      shop_id: shopId,
-      ...r,
-      updated_at: ts,
-      created_at: ts,
-    }));
-    db.medicines.unshift(...inserted);
 
     const shop = db.shops.find((s) => s.id === shopId);
     if (shop) {
@@ -900,17 +1046,27 @@ export async function replaceMedicinesBulk(
       shop.updated_at = ts;
     }
 
+    const summary =
+      meta.mode === "merge"
+        ? `Smart merge: updated ${updatedCount}, added ${addedCount} medicines via ${meta.detectedFormat}`
+        : `${meta.mode === "replace" ? "Replaced" : "Appended"} ${addedCount} medicines via ${meta.detectedFormat}`;
+
     db.stock_audit_logs.unshift({
       id: crypto.randomUUID(),
       shop_id: shopId,
       action: "csv_import",
-      item_count: rows.length,
+      item_count: updatedCount + addedCount,
       performed_by: meta.performed_by || "Master Admin",
-      summary: `${meta.mode === "replace" ? "Replaced" : "Appended"} ${rows.length} medicines via ${meta.detectedFormat}`,
+      summary,
       created_at: ts,
     });
 
-    return { imported: rows.length, stock_last_updated: ts };
+    return {
+      imported: updatedCount + addedCount,
+      updated: updatedCount,
+      added: addedCount,
+      stock_last_updated: ts,
+    };
   });
 }
 
@@ -1038,6 +1194,7 @@ export interface SubmitOnboardingInput {
   uppc_reg_no: string;
   address: string;
   city?: string;
+  pharmacist_photo_url?: string;
   consent_accepted: boolean;
 }
 
@@ -1058,6 +1215,7 @@ export async function submitOnboardingRequest(
     pharmacist_name: input.pharmacist_name,
     uppc_reg_no: input.uppc_reg_no,
     address: input.address,
+    pharmacist_photo_url: input.pharmacist_photo_url || "",
     pharmacist_consent: input.consent_accepted,
     is_published: false,
     seed_medicines: false,

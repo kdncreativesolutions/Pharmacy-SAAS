@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   BellRing,
@@ -15,7 +16,11 @@ import {
   Users,
 } from "lucide-react";
 import { adminFetch } from "@/lib/adminFetch";
-import { daysUntilRenewal, formatIndianDate } from "@/lib/defaults";
+import {
+  daysUntilRenewal,
+  formatIndianDate,
+  getShopDisplayStatus,
+} from "@/lib/defaults";
 import { getShopTheme } from "@/lib/themes";
 import type { PublicShop, SubscriptionStatus } from "@/lib/types";
 import { AdminShell } from "./AdminShell";
@@ -27,11 +32,11 @@ interface AdminOverviewClientProps {
 }
 
 function isShopPaused(s: PublicShop): boolean {
-  return s.subscription_status === "suspended";
+  return getShopDisplayStatus(s) === "paused";
 }
 
 function isShopPending(s: PublicShop): boolean {
-  return !s.is_published && s.subscription_status !== "suspended";
+  return getShopDisplayStatus(s) === "pending";
 }
 
 function buildOwnerRenewalWhatsApp(shop: PublicShop, days: number): string {
@@ -52,12 +57,17 @@ export function AdminOverviewClient({
   pendingLeadsCount,
   backend,
 }: AdminOverviewClientProps) {
+  const router = useRouter();
   const [shops, setShops] = useState<PublicShop[]>(initialShops);
-  const [toast, setToast] = useState("");
+  const [toast, setToast] = useState<{ msg: string; kind: "ok" | "err" } | null>(null);
 
-  function showToast(msg: string) {
-    setToast(msg);
-    setTimeout(() => setToast(""), 3200);
+  useEffect(() => {
+    setShops(initialShops);
+  }, [initialShops]);
+
+  function showToast(msg: string, kind: "ok" | "err" = "ok") {
+    setToast({ msg, kind });
+    setTimeout(() => setToast(null), 3200);
   }
 
   const stats = useMemo(() => {
@@ -120,18 +130,28 @@ export function AdminOverviewClient({
       return;
     }
 
+    const snapshot = shops;
+    setShops((prev) =>
+      prev.map((s) => (s.slug === shop.slug ? { ...s, ...nextPatch } : s))
+    );
+
     const res = await adminFetch(`/api/shops/${shop.slug}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(nextPatch),
     });
-    if (res.ok) {
-      const data = await res.json();
-      setShops((prev) =>
-        prev.map((s) => (s.slug === shop.slug ? data.shop : s))
-      );
-      showToast(pausedNow ? `${shop.name} is now LIVE!` : `${shop.name} paused.`);
+    if (res.status === 401) return;
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setShops(snapshot);
+      showToast(data.error || "Failed to update shop status.", "err");
+      return;
     }
+    setShops((prev) =>
+      prev.map((s) => (s.slug === shop.slug ? data.shop : s))
+    );
+    showToast(pausedNow ? `${shop.name} is now LIVE!` : `${shop.name} paused.`);
+    router.refresh();
   }
 
   const retailPct = stats.total > 0 ? Math.round((stats.retail / stats.total) * 100) : 0;
@@ -219,7 +239,11 @@ export function AdminOverviewClient({
               <div className="text-2xl font-extrabold text-[#0A2240] leading-none">
                 {stats.live}
                 <span className="text-xs font-semibold text-slate-400 ml-1">
-                  / {stats.paused} paused
+                  {stats.pendingApproval > 0 && stats.paused > 0
+                    ? `/ ${stats.paused} paused • ${stats.pendingApproval} pending`
+                    : stats.pendingApproval > 0
+                      ? `/ ${stats.pendingApproval} pending`
+                      : `/ ${stats.paused} paused`}
                 </span>
               </div>
               <div className="text-xs font-medium text-slate-500 mt-1">
@@ -517,8 +541,12 @@ export function AdminOverviewClient({
       </div>
 
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 bg-[#0A2240] text-white px-4 py-3 rounded-xl shadow-xl text-xs font-semibold">
-          {toast}
+        <div
+          className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-xl text-xs font-semibold text-white ${
+            toast.kind === "err" ? "bg-rose-700" : "bg-[#0A2240]"
+          }`}
+        >
+          {toast.msg}
         </div>
       )}
     </AdminShell>

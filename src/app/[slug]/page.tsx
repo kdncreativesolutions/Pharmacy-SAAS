@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { PharmacyPausedView } from "@/components/PharmacyPausedView";
 import { ShopPortalView } from "@/components/ShopPortalView";
 import { getShopBySlug, listMedicines } from "@/lib/db";
-import { getShopPublicUrl } from "@/lib/defaults";
+import { getShopDisplayStatus, getShopPublicUrl } from "@/lib/defaults";
 
 export const dynamic = "force-dynamic";
 
@@ -24,10 +24,11 @@ export async function generateMetadata({
   if (!shop) {
     return { title: "Pharmacy Not Found — MedVerify UP" };
   }
-  if (shop.subscription_status === "suspended") {
+  const status = getShopDisplayStatus(shop);
+  if (status === "paused") {
     return { title: `${shop.name} — Website Temporarily Paused` };
   }
-  if (!shop.is_published) {
+  if (status === "pending") {
     return { title: `${shop.name} — Pending Admin Approval` };
   }
   return {
@@ -47,10 +48,11 @@ export default async function DynamicShopPage({
     notFound();
   }
 
-  if (shop.subscription_status === "suspended") {
+  const status = getShopDisplayStatus(shop);
+  if (status === "paused") {
     return <PharmacyPausedView shop={shop} mode="paused" />;
   }
-  if (!shop.is_published) {
+  if (status === "pending") {
     return <PharmacyPausedView shop={shop} mode="pending" />;
   }
 

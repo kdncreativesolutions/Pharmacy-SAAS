@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -28,6 +28,7 @@ import {
   buildWhatsAppDeliveryMessage,
   daysUntilRenewal,
   formatIndianDate,
+  getShopDisplayStatus,
 } from "@/lib/defaults";
 import { getShopTheme, THEME_LIST } from "@/lib/themes";
 import type {
@@ -66,11 +67,11 @@ function dateFromTodayMonths(months: number): string {
 }
 
 function isShopPaused(s: PublicShop): boolean {
-  return s.subscription_status === "suspended";
+  return getShopDisplayStatus(s) === "paused";
 }
 
 function isShopPending(s: PublicShop): boolean {
-  return !s.is_published && s.subscription_status !== "suspended";
+  return getShopDisplayStatus(s) === "pending";
 }
 
 function buildOwnerRenewalWhatsApp(shop: PublicShop, days: number): string {
@@ -110,6 +111,17 @@ export function AdminShopDetailClient({
 }: AdminShopDetailClientProps) {
   const router = useRouter();
   const [shop, setShop] = useState<PublicShop>(initialShop);
+
+  useEffect(() => {
+    setShop(initialShop);
+    setEd((prev) => ({
+      ...prev,
+      subscription_status: initialShop.subscription_status as SubscriptionStatus,
+      is_published: initialShop.is_published,
+      renewal_date: initialShop.renewal_date,
+      template: initialShop.template as ShopTemplate,
+    }));
+  }, [initialShop]);
   const [medicines, setMedicines] = useState<Medicine[]>(initialMedicines);
   const [auditLogs, setAuditLogs] = useState<StockAuditLog[]>(initialAuditLogs);
   const [auditLoading, setAuditLoading] = useState(false);
@@ -143,7 +155,7 @@ export function AdminShopDetailClient({
 
   const [stockFile, setStockFile] = useState<File | null>(null);
   const [csvText, setCsvText] = useState("");
-  const [csvMode, setCsvMode] = useState<"replace" | "append">("replace");
+  const [csvMode, setCsvMode] = useState<"merge" | "append" | "replace">("merge");
 
   const [newMed, setNewMed] = useState({
     brand: "",
@@ -232,6 +244,10 @@ export function AdminShopDetailClient({
       setEd((prev) => ({
         ...prev,
         ...(overridePatch || {}),
+        subscription_status: data.shop.subscription_status as SubscriptionStatus,
+        is_published: data.shop.is_published,
+        renewal_date: data.shop.renewal_date,
+        template: data.shop.template as ShopTemplate,
         portal_pin: "",
       }));
       showToast(
@@ -239,6 +255,7 @@ export function AdminShopDetailClient({
           ? `Theme switched to ${getShopTheme(overridePatch.template).name}!`
           : "Store details saved!"
       );
+      router.refresh();
     } finally {
       setSaving(false);
     }
@@ -293,6 +310,7 @@ export function AdminShopDetailClient({
     }
     setShop((prev) => ({ ...prev, stock_last_updated: data.stock_last_updated }));
     showToast(`Weekly stock confirmed for ${shop.name}!`);
+    router.refresh();
   }
 
   async function handleSetDuration(months: number) {
@@ -364,7 +382,13 @@ export function AdminShopDetailClient({
       setCsvText("");
       setShop((prev) => ({ ...prev, stock_last_updated: data.stock_last_updated }));
       await refreshDetails();
-      showToast(`Imported ${data.imported} medicines (${data.detectedFormat})!`);
+      if (data.mode === "merge") {
+        showToast(
+          `Updated ${data.updated ?? 0} existing • Added ${data.added ?? 0} new (${data.detectedFormat})!`
+        );
+      } else {
+        showToast(`Imported ${data.imported} medicines (${data.detectedFormat})!`);
+      }
     } finally {
       setSaving(false);
     }
@@ -645,19 +669,22 @@ export function AdminShopDetailClient({
                   {subdomainUrl}
                 </div>
               </div>
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+              <div className="p-3.5 rounded-xl bg-sky-50/70 border border-sky-200 flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="text-[10px] font-bold uppercase text-slate-500">
-                    Owner PIN Portal
+                  <div className="text-[10px] font-bold uppercase text-sky-800">
+                    Pharmacy Owner Login (Self-Service Excel Upload)
                   </div>
-                  <div className="text-xs font-mono text-sky-700 truncate mt-0.5">
+                  <div className="text-xs font-mono text-sky-900 truncate mt-0.5">
                     {resolvedOrigin}/portal/{shop.slug}
+                  </div>
+                  <div className="text-[10px] text-sky-700 mt-0.5">
+                    Share this private link + 4-digit PIN with wholesale/daily stock shops (default PIN: 1234, reset in Store Details tab).
                   </div>
                 </div>
                 <Link
                   href={`/portal/${shop.slug}`}
                   target="_blank"
-                  className="shrink-0 text-xs font-bold text-sky-700 hover:underline"
+                  className="shrink-0 text-xs font-bold text-sky-800 hover:underline"
                 >
                   Open →
                 </Link>
@@ -915,9 +942,25 @@ export function AdminShopDetailClient({
                   <input type="text" value={ed.portal_pin} onChange={(e) => setEd({ ...ed, portal_pin: e.target.value })} placeholder="Leave blank to keep existing" className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
                 </div>
                 <div className="flex items-end">
-                  <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer pb-2">
-                    <input type="checkbox" checked={ed.is_published} onChange={(e) => setEd({ ...ed, is_published: e.target.checked })} className="rounded border-slate-300 text-emerald-700 w-4 h-4" />
-                    Published Live (Publicly Visible)
+                  <label className="inline-flex items-start gap-2 text-xs font-bold text-slate-700 cursor-pointer pb-1.5">
+                    <input
+                      type="checkbox"
+                      checked={ed.is_published && ed.subscription_status !== "suspended"}
+                      onChange={(e) =>
+                        setEd({
+                          ...ed,
+                          is_published: e.target.checked,
+                          subscription_status: e.target.checked ? "active" : "suspended",
+                        })
+                      }
+                      className="rounded border-slate-300 text-emerald-700 w-4 h-4 mt-0.5"
+                    />
+                    <span>
+                      Published Live (Publicly Visible)
+                      <span className="block text-[10px] font-normal text-slate-500">
+                        Uncheck to pause site for renewal
+                      </span>
+                    </span>
                   </label>
                 </div>
                 <div className="sm:col-span-2 pt-3 border-t border-slate-100 flex items-center gap-3">
@@ -959,18 +1002,61 @@ export function AdminShopDetailClient({
                 </div>
               </div>
 
-              <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
-                <label className="flex-1 flex items-center justify-between gap-3 p-3 rounded-xl border-2 border-dashed border-emerald-300 bg-emerald-50/40 cursor-pointer">
+              <div className="space-y-3">
+                <label className="flex items-center justify-between gap-3 p-3.5 rounded-xl border-2 border-dashed border-emerald-300 bg-emerald-50/40 cursor-pointer">
                   <span className="text-xs font-semibold text-slate-700 truncate">
                     {stockFile ? `Selected: ${stockFile.name}` : "Click to select Excel (.xlsx / .xls) or CSV file"}
                   </span>
                   <Upload className="w-4 h-4 text-emerald-700 shrink-0" />
                   <input type="file" accept=".xlsx,.xls,.csv" onChange={(e) => setStockFile(e.target.files?.[0] || null)} className="hidden" />
                 </label>
-                <select value={csvMode} onChange={(e) => setCsvMode(e.target.value as "replace" | "append")} className="px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold bg-white">
-                  <option value="replace">Replace old list (upload fresh stock)</option>
-                  <option value="append">Add to existing list (keep old items)</option>
-                </select>
+
+                <div>
+                  <div className="text-[11px] font-extrabold text-slate-700 uppercase tracking-wide mb-2">
+                    How should this upload update existing medicines?
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    {(
+                      [
+                        [
+                          "merge",
+                          "Keep Old + Update by Name",
+                          "Recommended: matching names update price/status, new names get added.",
+                        ],
+                        [
+                          "append",
+                          "Keep Old + Add All New",
+                          "Keeps existing list untouched and appends every row as new.",
+                        ],
+                        [
+                          "replace",
+                          "Replace Entire Old List",
+                          "Deletes all old medicines and keeps only this uploaded file.",
+                        ],
+                      ] as const
+                    ).map(([val, title, desc]) => (
+                      <button
+                        key={val}
+                        type="button"
+                        onClick={() => setCsvMode(val)}
+                        className={`text-left p-3 rounded-xl border-2 transition ${
+                          csvMode === val
+                            ? val === "replace"
+                              ? "border-rose-500 bg-rose-50"
+                              : "border-emerald-600 bg-emerald-50"
+                            : "border-slate-200 bg-white hover:border-slate-300"
+                        }`}
+                      >
+                        <div className="text-xs font-extrabold text-slate-900">
+                          {title}
+                        </div>
+                        <div className="text-[10px] text-slate-600 mt-0.5 leading-snug">
+                          {desc}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
 
               <textarea rows={2} value={csvText} onChange={(e) => setCsvText(e.target.value)} placeholder="Or paste CSV rows here (Brand,Generic,Manufacturer,PTR,PTC,MRP,Status)..." className="w-full p-3 rounded-xl border border-slate-300 text-xs font-mono" />

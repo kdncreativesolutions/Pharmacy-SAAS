@@ -243,6 +243,17 @@ export const PLAN_META: Record<
   },
 };
 
+export type ShopDisplayStatus = "live" | "paused" | "pending";
+
+/** Single source of truth for shop status across Admin, API, and Public portal. */
+export function getShopDisplayStatus(
+  shop: Pick<PublicShop, "is_published" | "subscription_status">
+): ShopDisplayStatus {
+  if (shop.subscription_status === "suspended") return "paused";
+  if (!shop.is_published) return "pending";
+  return "live";
+}
+
 export function daysUntilRenewal(renewalDate: string): number {
   const target = new Date(renewalDate);
   const now = new Date();

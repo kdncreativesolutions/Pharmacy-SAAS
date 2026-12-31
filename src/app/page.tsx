@@ -3,7 +3,7 @@ import { LandingPageClient } from "@/components/LandingPageClient";
 import { PharmacyPausedView } from "@/components/PharmacyPausedView";
 import { ShopPortalView } from "@/components/ShopPortalView";
 import { getShopByCustomDomain, listMedicines } from "@/lib/db";
-import { getShopPublicUrl } from "@/lib/defaults";
+import { getShopDisplayStatus, getShopPublicUrl } from "@/lib/defaults";
 
 export const dynamic = "force-dynamic";
 
@@ -31,10 +31,11 @@ export default async function HomePage() {
     try {
       const customShop = await getShopByCustomDomain(host);
       if (customShop) {
-        if (customShop.subscription_status === "suspended") {
+        const status = getShopDisplayStatus(customShop);
+        if (status === "paused") {
           return <PharmacyPausedView shop={customShop} mode="paused" />;
         }
-        if (!customShop.is_published) {
+        if (status === "pending") {
           return <PharmacyPausedView shop={customShop} mode="pending" />;
         }
         const medicines = await listMedicines(customShop.id, { limit: 2000 });
