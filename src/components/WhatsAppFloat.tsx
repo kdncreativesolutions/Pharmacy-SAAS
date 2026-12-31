@@ -1,4 +1,3 @@
-import { MessageCircle } from "lucide-react";
 import { buildAgencyWhatsAppUrl } from "@/lib/defaults";
 
 export function WhatsAppFloat() {
@@ -8,10 +7,17 @@ export function WhatsAppFloat() {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Chat on WhatsApp"
-      className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 inline-flex items-center gap-2 px-4 sm:px-5 py-3 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] text-white font-bold text-xs sm:text-sm shadow-xl hover:shadow-2xl transition transform hover:-translate-y-0.5"
+      title="Chat on WhatsApp"
+      className="fixed bottom-5 right-5 z-40 w-14 h-14 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] text-white shadow-xl hover:shadow-2xl transition transform hover:scale-105 flex items-center justify-center"
     >
-      <MessageCircle className="w-5 h-5 fill-current" />
-      <span>Chat on WhatsApp</span>
+      {/* Official WhatsApp Glyph SVG */}
+      <svg
+        className="w-7 h-7 fill-current"
+        viewBox="0 0 32 32"
+        aria-hidden="true"
+      >
+        <path d="M16.004 3C8.833 3 3 8.834 3 16.004c0 2.29.599 4.525 1.737 6.495L3 29l6.678-1.751a12.94 12.94 0 006.326 1.635h.005C23.178 28.884 29 23.05 29 15.88 29 8.71 23.173 3 16.004 3zm0 23.694h-.004a10.77 10.77 0 01-5.49-1.503l-.394-.234-4.084 1.071 1.09-3.98-.257-.409a10.75 10.75 0 01-1.653-5.735c0-5.95 4.842-10.79 10.796-10.79 2.882 0 5.592 1.124 7.628 3.162a10.72 10.72 0 013.158 7.634c-.002 5.95-4.842 10.784-10.79 10.784zm5.92-8.08c-.324-.162-1.919-.947-2.216-1.056-.297-.108-.514-.162-.73.162-.216.324-.838 1.056-1.028 1.272-.189.216-.378.243-.702.081-.324-.162-1.37-.505-2.61-1.61-.965-.86-1.616-1.922-1.805-2.246-.19-.324-.02-.499.142-.66.146-.145.324-.378.486-.567.162-.19.216-.325.324-.541.108-.216.054-.405-.027-.567-.081-.162-.73-1.76-1-2.408-.263-.632-.53-.546-.73-.556l-.622-.011c-.216 0-.567.081-.864.405-.297.325-1.135 1.11-1.135 2.705 0 1.596 1.162 3.137 1.324 3.354.162.216 2.287 3.492 5.54 4.896.774.334 1.378.533 1.849.683.777.247 1.484.212 2.042.129.623-.093 1.919-.784 2.189-1.542.27-.757.27-1.406.189-1.541-.081-.136-.297-.217-.621-.379z" />
+      </svg>
     </a>
   );
 }

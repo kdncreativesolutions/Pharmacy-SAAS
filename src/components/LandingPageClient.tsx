@@ -12,6 +12,8 @@ import {
   ExternalLink,
   FileSpreadsheet,
   FileText,
+  Mail,
+  MapPin,
   MessageCircle,
   Phone,
   Pill,
@@ -140,31 +142,31 @@ export function LandingPageClient() {
                     </p>
                   </div>
 
-                  <div className="p-4 space-y-3 bg-emerald-50/30">
+                  <div className="p-4 space-y-3 bg-slate-50 border-t border-slate-200">
                     <div className="grid grid-cols-2 gap-2.5">
-                      <div className="p-3 rounded-xl bg-white border border-slate-200">
-                        <div className="text-[10px] font-bold uppercase text-slate-400">
+                      <div className="p-3 rounded-xl bg-white border border-slate-300 shadow-sm">
+                        <div className="text-[10px] font-bold uppercase text-slate-500">
                           {isHi ? "ड्रग लाइसेंस" : "Drug Licence"}
                         </div>
                         <div className="text-xs font-mono font-bold text-[#0A2240] mt-0.5">
                           UP32/20/2024/019482
                         </div>
                       </div>
-                      <div className="p-3 rounded-xl bg-white border border-slate-200">
-                        <div className="text-[10px] font-bold uppercase text-slate-400">
+                      <div className="p-3 rounded-xl bg-white border border-slate-300 shadow-sm">
+                        <div className="text-[10px] font-bold uppercase text-slate-500">
                           {isHi ? "फार्मासिस्ट" : "Pharmacist"}
                         </div>
                         <div className="text-xs font-bold text-[#0A2240] mt-0.5">
                           Anurag Mishra
                         </div>
-                        <div className="text-[10px] font-mono text-emerald-700">
+                        <div className="text-[10px] font-mono font-semibold text-emerald-700">
                           UPPC-74821
                         </div>
                       </div>
                     </div>
 
-                    <div className="p-3 rounded-xl bg-white border border-slate-200 space-y-2">
-                      <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-400">
+                    <div className="p-3 rounded-xl bg-white border border-slate-300 shadow-sm space-y-2">
+                      <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-slate-100 border border-slate-300 text-[11px] text-slate-500">
                         <Search className="w-3.5 h-3.5" />
                         {isHi
                           ? "दवा का नाम या जेनेरिक सॉल्ट खोजें..."
@@ -413,37 +415,39 @@ export function LandingPageClient() {
 
         {/* BOUNDARY CARD */}
         <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pb-14">
-          <div className="rounded-3xl bg-amber-50 border border-amber-200 p-6 sm:p-8">
-            <div className="flex items-center gap-2.5 text-amber-900 font-extrabold text-lg mb-4">
-              <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0" />
+          <div className="rounded-3xl bg-amber-50 border-2 border-amber-400/80 shadow-sm p-6 sm:p-8">
+            <div className="flex items-center gap-2.5 text-amber-950 font-extrabold text-lg mb-5">
+              <div className="w-9 h-9 rounded-xl bg-amber-200/80 text-amber-800 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
               {isHi ? "यह सेवा क्या नहीं है" : "What this service is not"}
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 text-sm">
-              <div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+              <div className="bg-white rounded-2xl border border-amber-200 p-4 shadow-sm">
                 <div className="font-bold text-slate-900">
                   {isHi ? "ऑनलाइन फार्मेसी नहीं" : "Not an online pharmacy"}
                 </div>
-                <p className="text-slate-600 mt-1 text-xs leading-relaxed">
+                <p className="text-slate-600 mt-1.5 text-xs leading-relaxed">
                   {isHi
                     ? "इस वेबसाइट से दवा की ऑनलाइन बिक्री या होम डिलीवरी नहीं होती।"
                     : "Your website shows statutory information only. Customers cannot order or pay for medicines online."}
                 </p>
               </div>
-              <div>
+              <div className="bg-white rounded-2xl border border-amber-200 p-4 shadow-sm">
                 <div className="font-bold text-slate-900">
                   {isHi ? "सरकारी सेवा नहीं" : "Not a government service"}
                 </div>
-                <p className="text-slate-600 mt-1 text-xs leading-relaxed">
+                <p className="text-slate-600 mt-1.5 text-xs leading-relaxed">
                   {isHi
                     ? "यह एक निजी सॉफ्टवेयर सेवा है, FSDA द्वारा संचालित या प्रमाणित नहीं।"
                     : "MedVerify UP is a private software platform. It is not run, approved, or certified by the UP FSDA."}
                 </p>
               </div>
-              <div>
+              <div className="bg-white rounded-2xl border border-amber-200 p-4 shadow-sm">
                 <div className="font-bold text-slate-900">
                   {isHi ? "केवल लाइसेंस प्राप्त स्टोर" : "Only for licensed pharmacies"}
                 </div>
-                <p className="text-slate-600 mt-1 text-xs leading-relaxed">
+                <p className="text-slate-600 mt-1.5 text-xs leading-relaxed">
                   {isHi
                     ? "वेबसाइट के लिए वैध ड्रग लाइसेंस और पंजीकृत फार्मासिस्ट होना ज़रूरी है।"
                     : "You need a valid Drug Licence and appointed registered pharmacist to publish your store website."}
@@ -698,78 +702,173 @@ export function LandingPageClient() {
         </section>
       </main>
 
-      {/* Dark Navy Footer (NO Admin Login link exposed publicly) */}
-      <footer className="bg-[#0A2240] text-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-8 border-b border-white/10 text-sm">
-            <div>
-              <div className="flex items-center gap-2 font-extrabold text-white text-lg">
-                <ShieldCheck className="w-5 h-5 text-emerald-400" />
-                MedVerify UP
+      {/* Polished Dark Navy Gradient Footer */}
+      <footer
+        className="text-slate-200 border-t border-emerald-500/30"
+        style={{
+          background:
+            "linear-gradient(135deg, #061529 0%, #0A2240 55%, #07332b 100%)",
+        }}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 pb-10 border-b border-white/15">
+            {/* Brand Column */}
+            <div className="lg:col-span-4 space-y-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center shadow-lg">
+                  <ShieldCheck className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="font-extrabold text-white text-lg leading-tight">
+                    MedVerify <span className="text-emerald-400">UP</span>
+                  </div>
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
+                    {isHi ? "FSDA फार्मेसी वेबसाइट" : "By KDN Creative Solutions"}
+                  </div>
+                </div>
               </div>
-              <p className="text-xs text-slate-300 mt-2 leading-relaxed">
+              <p className="text-xs text-slate-300 leading-relaxed max-w-xs">
                 {isHi
-                  ? "उत्तर प्रदेश के रिटेल मेडिकल स्टोर्स और अस्पताल फार्मेसियों के लिए मोबाइल फ्रेंडली पब्लिक डिस्क्लोज़र वेबसाइट।"
-                  : "Mobile-friendly public disclosure websites for retail medical stores and hospital pharmacies in Uttar Pradesh."}
+                  ? "उत्तर प्रदेश के रिटेल मेडिकल स्टोर्स और अस्पताल फार्मेसियों के लिए मोबाइल फ्रेंडली पब्लिक डिस्क्लोज़र वेबसाइट और काउंटर QR समाधान।"
+                  : "Mobile-friendly public disclosure websites, Excel stock sync, and printable Counter QR standees for Uttar Pradesh retail & hospital pharmacies."}
               </p>
-            </div>
-            <div>
-              <div className="text-xs font-bold uppercase tracking-wider text-emerald-400 mb-3">
-                {isHi ? "लिंक" : "Product"}
-              </div>
-              <ul className="space-y-2 text-xs text-slate-300">
-                <li><a href="#features" className="hover:text-white">{isHi ? "विशेषताएँ" : "Features"}</a></li>
-                <li><a href="#how-it-works" className="hover:text-white">{isHi ? "कैसे काम करता है" : "How it works"}</a></li>
-                <li><a href="#pricing" className="hover:text-white">{isHi ? "कीमत" : "Pricing"}</a></li>
-                <li><a href="#faqs" className="hover:text-white">{isHi ? "सवाल-जवाब" : "FAQs"}</a></li>
-              </ul>
-            </div>
-            <div>
-              <div className="text-xs font-bold uppercase tracking-wider text-emerald-400 mb-3">
-                {isHi ? "डेमो और डाउनलोड" : "Demos & Files"}
-              </div>
-              <ul className="space-y-2 text-xs text-slate-300">
-                <li>
-                  <Link href="/shree-ganesh-medical" className="hover:text-white inline-flex items-center gap-1">
-                    {isHi ? "रिटेल डेमो" : "Retail Demo"} <ExternalLink className="w-3 h-3" />
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/arogya-hospital-pharmacy" className="hover:text-white inline-flex items-center gap-1">
-                    {isHi ? "अस्पताल डेमो" : "Hospital Demo"} <ExternalLink className="w-3 h-3" />
-                  </Link>
-                </li>
-                <li>
-                  <a href="/api/template?format=xlsx" className="hover:text-white">
-                    {isHi ? "खाली Excel टेम्पलेट" : "Blank Excel Template"}
-                  </a>
-                </li>
-              </ul>
-            </div>
-            <div>
-              <div className="text-xs font-bold uppercase tracking-wider text-emerald-400 mb-3">
-                {isHi ? "संपर्क करें" : "Talk to us"}
-              </div>
               <a
                 href={buildAgencyWhatsAppUrl()}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 text-xs font-bold text-[#25D366] hover:underline"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-bold shadow-md transition"
               >
                 <MessageCircle className="w-4 h-4 fill-current" />
-                WhatsApp: {AGENCY_WHATSAPP_DISPLAY}
+                {isHi ? "व्हाट्सएप सपोर्ट" : "WhatsApp Support"}
               </a>
+            </div>
+
+            {/* Product Links */}
+            <div className="lg:col-span-2">
+              <div className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-400 mb-3.5">
+                {isHi ? "लिंक" : "Product"}
+              </div>
+              <ul className="space-y-2.5 text-xs text-slate-300">
+                <li>
+                  <a href="#features" className="hover:text-white transition">
+                    {isHi ? "विशेषताएँ" : "Features"}
+                  </a>
+                </li>
+                <li>
+                  <a href="#how-it-works" className="hover:text-white transition">
+                    {isHi ? "कैसे काम करता है" : "How it works"}
+                  </a>
+                </li>
+                <li>
+                  <a href="#pricing" className="hover:text-white transition">
+                    {isHi ? "कीमत" : "Pricing"}
+                  </a>
+                </li>
+                <li>
+                  <a href="#faqs" className="hover:text-white transition">
+                    {isHi ? "सवाल-जवाब" : "FAQs"}
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            {/* Demos & Downloads */}
+            <div className="lg:col-span-2">
+              <div className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-400 mb-3.5">
+                {isHi ? "डेमो और डाउनलोड" : "Demos & Files"}
+              </div>
+              <ul className="space-y-2.5 text-xs text-slate-300">
+                <li>
+                  <Link
+                    href="/shree-ganesh-medical"
+                    className="hover:text-white transition inline-flex items-center gap-1.5"
+                  >
+                    {isHi ? "रिटेल डेमो" : "Retail Demo"}
+                    <ExternalLink className="w-3 h-3 opacity-70" />
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/arogya-hospital-pharmacy"
+                    className="hover:text-white transition inline-flex items-center gap-1.5"
+                  >
+                    {isHi ? "अस्पताल डेमो" : "Hospital Demo"}
+                    <ExternalLink className="w-3 h-3 opacity-70" />
+                  </Link>
+                </li>
+                <li>
+                  <a
+                    href="/api/template?format=xlsx"
+                    className="hover:text-white transition"
+                  >
+                    {isHi ? "खाली Excel टेम्पलेट" : "Blank Excel (.xlsx)"}
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/api/template?format=csv"
+                    className="hover:text-white transition"
+                  >
+                    {isHi ? "खाली CSV टेम्पलेट" : "Blank CSV"}
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            {/* Contact Details (KDN Creative Solutions) */}
+            <div className="lg:col-span-4">
+              <div className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-400 mb-3.5">
+                {isHi ? "संपर्क करें" : "Contact"}
+              </div>
+              <ul className="space-y-3 text-xs sm:text-sm">
+                <li>
+                  <a
+                    href="mailto:kdncreativesolutions@gmail.com"
+                    className="flex items-center gap-2.5 text-slate-200 hover:text-white transition"
+                  >
+                    <span className="w-8 h-8 rounded-lg bg-white/10 border border-white/15 flex items-center justify-center text-emerald-400 shrink-0">
+                      <Mail className="w-4 h-4" />
+                    </span>
+                    <span className="font-semibold break-all">
+                      kdncreativesolutions@gmail.com
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="tel:+919427180139"
+                    className="flex items-center gap-2.5 text-white hover:text-emerald-300 transition"
+                  >
+                    <span className="w-8 h-8 rounded-lg bg-white/10 border border-white/15 flex items-center justify-center text-base shrink-0">
+                      🇮🇳
+                    </span>
+                    <span className="font-extrabold tracking-wide">
+                      +91 9427180139
+                    </span>
+                  </a>
+                </li>
+                <li className="flex items-start gap-2.5 text-slate-300">
+                  <span className="w-8 h-8 rounded-lg bg-white/10 border border-white/15 flex items-center justify-center text-emerald-400 shrink-0 mt-0.5">
+                    <MapPin className="w-4 h-4" />
+                  </span>
+                  <span className="leading-relaxed text-xs sm:text-[13px]">
+                    Shayona City, R C Technical Road,
+                    <br />
+                    Ghatlodia, Ahmedabad, 380061
+                  </span>
+                </li>
+              </ul>
             </div>
           </div>
 
-          <div className="pt-6 text-center space-y-2">
-            <p className="text-[11px] text-slate-400 max-w-3xl mx-auto leading-relaxed">
+          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
+            <p className="text-[11px] text-slate-400 max-w-2xl leading-relaxed">
               {isHi
                 ? "अस्वीकरण: MedVerify UP एक निजी सेवा है। यह FSDA या किसी सरकारी विभाग द्वारा संचालित या प्रमाणित नहीं है।"
                 : "Disclaimer: MedVerify UP is a private service. It is not operated, approved, or certified by the Food Safety and Drug Administration (FSDA) or any government authority."}
             </p>
-            <p className="text-[11px] text-slate-500">
-              © {new Date().getFullYear()} MedVerify UP. All rights reserved.
+            <p className="text-[11px] text-slate-400 font-semibold shrink-0">
+              © {new Date().getFullYear()} KDN Creative Solutions. All rights reserved.
             </p>
           </div>
         </div>

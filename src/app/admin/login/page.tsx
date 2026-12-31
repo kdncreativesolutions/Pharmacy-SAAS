@@ -11,6 +11,16 @@ export default function AdminLoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [timedOut, setTimedOut] = useState(false);
+
+  React.useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("reason") === "timeout") {
+        setTimedOut(true);
+      }
+    }
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -63,6 +73,11 @@ export default function AdminLoginPage() {
         </p>
 
         <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
+          {timedOut && !error && (
+            <div className="p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs font-semibold text-amber-900">
+              Session expired after 15 minutes of inactivity. Please sign in again.
+            </div>
+          )}
           <div>
             <label
               htmlFor="admin-password"

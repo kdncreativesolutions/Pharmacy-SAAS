@@ -191,6 +191,34 @@ export function AdminDashboard({
     setTimeout(() => setToast(null), 3500);
   }
 
+  // Automatic 15-minute idle session logout
+  useEffect(() => {
+    const IDLE_LIMIT_MS = 15 * 60 * 1000;
+    let timer: ReturnType<typeof setTimeout>;
+
+    const performLogout = async () => {
+      await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+      router.push("/admin/login?reason=timeout");
+      router.refresh();
+    };
+
+    const resetTimer = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        void performLogout();
+      }, IDLE_LIMIT_MS);
+    };
+
+    const events = ["mousemove", "keydown", "click", "scroll", "touchstart"];
+    events.forEach((evt) => window.addEventListener(evt, resetTimer, { passive: true }));
+    resetTimer();
+
+    return () => {
+      clearTimeout(timer);
+      events.forEach((evt) => window.removeEventListener(evt, resetTimer));
+    };
+  }, [router]);
+
   useEffect(() => {
     if (!activeShop) return;
     setEd({

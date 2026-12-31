@@ -69,8 +69,10 @@ function readToken<T>(token: string | undefined): T | null {
   }
 }
 
+export const ADMIN_SESSION_TTL_SECONDS = 60 * 15; // 15 minutes
+
 export function createAdminSessionToken(): string {
-  return createToken({ role: "admin" }, 60 * 60 * 24 * 7); // 7 days
+  return createToken({ role: "admin" }, ADMIN_SESSION_TTL_SECONDS);
 }
 
 export function createPortalSessionToken(slug: string, shopId: string): string {
