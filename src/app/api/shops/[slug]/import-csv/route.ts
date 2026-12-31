@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getPortalSession, isAdminAuthenticated } from "@/lib/auth";
 import { parseStockCsv } from "@/lib/csv";
 import { getShopBySlug, replaceMedicinesBulk } from "@/lib/db";
+import { getPlanFeatures } from "@/lib/defaults";
 import { parseStockSpreadsheetBuffer } from "@/lib/excel";
 
 function parseImportMode(raw: unknown): "replace" | "append" | "merge" {
@@ -28,6 +29,17 @@ export async function POST(
     const shop = await getShopBySlug(slug, { includeUnpublished: isAdmin });
     if (!shop) {
       return NextResponse.json({ error: "Pharmacy not found" }, { status: 404 });
+    }
+
+    // Package-wise gate: Owner Portal self-service Excel upload requires Auto-Sync or Hospital Enterprise
+    if (!isAdmin && !getPlanFeatures(shop.plan_tier).excelUpload) {
+      return NextResponse.json(
+        {
+          error:
+            "Excel / CSV upload is included in Retail Auto-Sync (₹5,999/yr) & Hospital Enterprise plans. Please contact support to upgrade.",
+        },
+        { status: 403 }
+      );
     }
 
     const contentType = req.headers.get("content-type") || "";

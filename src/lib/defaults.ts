@@ -254,6 +254,92 @@ export function getShopDisplayStatus(
   return "live";
 }
 
+/** Human-friendly badge label distinguishing Retail Starter vs Retail Auto-Sync vs Hospital. */
+export function getShopTypeBadge(
+  shop: Pick<PublicShop, "shop_type" | "plan_tier">
+): { label: string; className: string } {
+  if (shop.plan_tier === "enterprise") {
+    return {
+      label: "HOSPITAL",
+      className: "bg-sky-100 text-sky-800 border border-sky-200",
+    };
+  }
+  if (shop.plan_tier === "autosync") {
+    return {
+      label: "RETAIL • AUTO-SYNC",
+      className: "bg-indigo-100 text-indigo-800 border border-indigo-200",
+    };
+  }
+  if (shop.plan_tier === "starter" || shop.plan_tier === "budget") {
+    return {
+      label: "RETAIL • STARTER",
+      className: "bg-emerald-100 text-emerald-800 border border-emerald-200",
+    };
+  }
+  return shop.shop_type === "hospital"
+    ? {
+        label: "HOSPITAL",
+        className: "bg-sky-100 text-sky-800 border border-sky-200",
+      }
+    : {
+        label: "RETAIL • STARTER",
+        className: "bg-emerald-100 text-emerald-800 border border-emerald-200",
+      };
+}
+
+export interface PlanFeatures {
+  tierName: string;
+  bilingualToggle: boolean;
+  excelUpload: boolean;
+  customDomain: boolean;
+  fullPtrPtc: boolean;
+  auditReadyLogs: boolean;
+  managedWhatsAppUpload: boolean;
+  qrKitLabel: string;
+  turnaround: string;
+}
+
+/** Package-wise feature matrix (Tier 1 Starter, Tier 2 Auto-Sync, Tier 3 Hospital Enterprise). */
+export function getPlanFeatures(planTier: PlanTier): PlanFeatures {
+  if (planTier === "enterprise") {
+    return {
+      tierName: "Hospital Enterprise",
+      bilingualToggle: true,
+      excelUpload: true,
+      customDomain: true,
+      fullPtrPtc: true,
+      auditReadyLogs: true,
+      managedWhatsAppUpload: true,
+      qrKitLabel: "Multi-counter kit (OPD, IPD, Emergency)",
+      turnaround: "48–72 hours",
+    };
+  }
+  if (planTier === "autosync") {
+    return {
+      tierName: "Retail Auto-Sync",
+      bilingualToggle: true,
+      excelUpload: true,
+      customDomain: true,
+      fullPtrPtc: false,
+      auditReadyLogs: false,
+      managedWhatsAppUpload: true,
+      qrKitLabel: "1 printed acrylic tabletop standee + PDF kit",
+      turnaround: "Within 24 hours",
+    };
+  }
+  return {
+    tierName: "Retail Starter",
+    bilingualToggle: false,
+    excelUpload: false,
+    customDomain: false,
+    fullPtrPtc: false,
+    auditReadyLogs: false,
+    managedWhatsAppUpload: false,
+    qrKitLabel: "Printable high-res PDF (A4 poster + sticker)",
+    turnaround: "Same day (under 4 hours)",
+  };
+}
+
 export function daysUntilRenewal(renewalDate: string): number {
   const target = new Date(renewalDate);
   const now = new Date();

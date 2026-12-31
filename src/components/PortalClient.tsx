@@ -14,12 +14,17 @@ import {
   Search,
   Upload,
 } from "lucide-react";
-import { formatIndianDate } from "@/lib/defaults";
-import type { Medicine, MedicineStatus } from "@/lib/types";
+import {
+  buildAgencyWhatsAppUrl,
+  formatIndianDate,
+  getPlanFeatures,
+} from "@/lib/defaults";
+import type { Medicine, MedicineStatus, PlanTier } from "@/lib/types";
 
 interface PortalClientProps {
   slug: string;
   shopName: string;
+  planTier: PlanTier;
   initialAuthenticated: boolean;
   initialLastUpdated: string;
   initialMedicines: Medicine[];
@@ -41,10 +46,12 @@ function statusSelectClass(status: MedicineStatus): string {
 export function PortalClient({
   slug,
   shopName,
+  planTier,
   initialAuthenticated,
   initialLastUpdated,
   initialMedicines,
 }: PortalClientProps) {
+  const features = getPlanFeatures(planTier);
   const [authenticated, setAuthenticated] = useState(initialAuthenticated);
   const [pin, setPin] = useState("");
   const [error, setError] = useState("");
@@ -298,7 +305,8 @@ export function PortalClient({
           </button>
         </div>
 
-        {/* Self-Service Excel / CSV Stock Upload (Smart 3-Mode) */}
+        {/* Self-Service Excel / CSV Stock Upload (Tier 2 Auto-Sync & Tier 3 Hospital Enterprise) */}
+        {features.excelUpload ? (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -383,6 +391,29 @@ export function PortalClient({
             {uploading ? "Uploading..." : "Upload & Update Live Website"}
           </button>
         </div>
+        ) : (
+          <div className="bg-amber-50 rounded-2xl border border-amber-200 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <div className="text-xs font-extrabold text-amber-900 uppercase tracking-wide">
+                Retail Starter Plan • Manual Weekly Update
+              </div>
+              <p className="text-xs text-amber-800 mt-0.5">
+                Excel / CSV upload (Marg, Vyapar, Tally) + Hindi toggle + own .in domain are available in{" "}
+                <strong>Retail Auto-Sync (₹5,999/yr)</strong>.
+              </p>
+            </div>
+            <a
+              href={buildAgencyWhatsAppUrl(
+                `Namaste! I want to upgrade *${shopName}* from Retail Starter to Retail Auto-Sync (₹5,999/yr) for Excel upload & Hindi toggle.`
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="shrink-0 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold text-center"
+            >
+              Upgrade Plan →
+            </a>
+          </div>
+        )}
 
         {/* Toggle List */}
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">

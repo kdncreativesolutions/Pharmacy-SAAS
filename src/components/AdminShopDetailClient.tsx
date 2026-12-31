@@ -28,6 +28,7 @@ import {
   buildWhatsAppDeliveryMessage,
   daysUntilRenewal,
   formatIndianDate,
+  getPlanFeatures,
   getShopDisplayStatus,
 } from "@/lib/defaults";
 import { getShopTheme, THEME_LIST } from "@/lib/themes";
@@ -116,6 +117,8 @@ export function AdminShopDetailClient({
     setShop(initialShop);
     setEd((prev) => ({
       ...prev,
+      shop_type: initialShop.shop_type as ShopType,
+      plan_tier: initialShop.plan_tier as PlanTier,
       subscription_status: initialShop.subscription_status as SubscriptionStatus,
       is_published: initialShop.is_published,
       renewal_date: initialShop.renewal_date,
@@ -208,6 +211,7 @@ export function AdminShopDetailClient({
     : `${resolvedOrigin}/${shop.slug}`;
   const subdomainUrl = `https://${shop.slug}.${rootDomain}`;
   const theme = getShopTheme(shop.template);
+  const features = getPlanFeatures(shop.plan_tier);
   const paused = isShopPaused(shop);
   const pending = isShopPending(shop);
 
@@ -661,6 +665,30 @@ export function AdminShopDetailClient({
                   {liveUrl}
                 </div>
               </div>
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                <div className="flex items-center justify-between text-[10px] font-bold uppercase text-slate-600">
+                  <span>Active Plan: {features.tierName}</span>
+                  <span className="text-emerald-700">{features.turnaround}</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5 text-[10px] font-bold">
+                  <span className={`px-2 py-0.5 rounded-full ${features.bilingualToggle ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-500"}`}>
+                    {features.bilingualToggle ? "✓ Hindi + English" : "✕ English Only"}
+                  </span>
+                  <span className={`px-2 py-0.5 rounded-full ${features.excelUpload ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-500"}`}>
+                    {features.excelUpload ? "✓ Owner Excel Upload" : "✕ Manual Update Only"}
+                  </span>
+                  <span className={`px-2 py-0.5 rounded-full ${features.fullPtrPtc ? "bg-sky-100 text-sky-800" : "bg-slate-200 text-slate-500"}`}>
+                    {features.fullPtrPtc ? "✓ Mfg + PTR/PTC" : "✕ Basic Columns"}
+                  </span>
+                  <span className={`px-2 py-0.5 rounded-full ${features.customDomain ? "bg-indigo-100 text-indigo-800" : "bg-slate-200 text-slate-500"}`}>
+                    {features.customDomain ? "✓ Custom .in Domain" : "✕ Subdomain Only"}
+                  </span>
+                </div>
+                <div className="text-[10px] text-slate-500">
+                  QR Kit: <strong>{features.qrKitLabel}</strong>
+                </div>
+              </div>
+
               <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
                 <div className="text-[10px] font-bold uppercase text-slate-500">
                   Subdomain Format
@@ -882,14 +910,41 @@ export function AdminShopDetailClient({
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-600 mb-1">Shop Type</label>
-                  <select value={ed.shop_type} onChange={(e) => setEd({ ...ed, shop_type: e.target.value as ShopType })} className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+                  <select
+                    value={ed.shop_type}
+                    onChange={(e) => {
+                      const nextType = e.target.value as ShopType;
+                      setEd({
+                        ...ed,
+                        shop_type: nextType,
+                        plan_tier:
+                          nextType === "hospital"
+                            ? "enterprise"
+                            : ed.plan_tier === "enterprise"
+                              ? "starter"
+                              : ed.plan_tier,
+                      });
+                    }}
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"
+                  >
                     <option value="retail">Retail Medical Store</option>
                     <option value="hospital">Hospital Pharmacy (PTR/PTC)</option>
                   </select>
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-600 mb-1">Plan Tier</label>
-                  <select value={ed.plan_tier} onChange={(e) => setEd({ ...ed, plan_tier: e.target.value as PlanTier })} className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+                  <select
+                    value={ed.plan_tier}
+                    onChange={(e) => {
+                      const nextPlan = e.target.value as PlanTier;
+                      setEd({
+                        ...ed,
+                        plan_tier: nextPlan,
+                        shop_type: nextPlan === "enterprise" ? "hospital" : "retail",
+                      });
+                    }}
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"
+                  >
                     <option value="starter">Retail Starter (₹2,999/yr)</option>
                     <option value="autosync">Retail Auto-Sync (₹5,999/yr)</option>
                     <option value="enterprise">Hospital Enterprise (₹14,999/yr)</option>
@@ -918,6 +973,9 @@ export function AdminShopDetailClient({
                 <div>
                   <label className="block text-xs font-bold text-slate-600 mb-1">Custom Domain (Optional)</label>
                   <input type="text" value={ed.custom_domain} onChange={(e) => setEd({ ...ed, custom_domain: e.target.value })} placeholder="sharmamedical.in" className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-mono" />
+                  <p className="text-[10px] text-slate-500 mt-1">
+                    After saving, also add this domain in Netlify/Vercel &amp; point client DNS (A/CNAME) to activate SSL.
+                  </p>
                 </div>
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-bold text-slate-600 mb-1">Full Address</label>
