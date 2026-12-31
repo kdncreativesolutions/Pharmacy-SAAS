@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { CheckCircle2, Trash2 } from "lucide-react";
 import { adminFetch } from "@/lib/adminFetch";
 import { PLAN_META } from "@/lib/defaults";
@@ -16,7 +17,12 @@ export function AdminLeadsClient({
   initialRequests,
   backend,
 }: AdminLeadsClientProps) {
+  const router = useRouter();
   const [requests, setRequests] = useState<OnboardingRequest[]>(initialRequests);
+
+  useEffect(() => {
+    setRequests(initialRequests);
+  }, [initialRequests]);
   const [toast, setToast] = useState<{ msg: string; kind: "ok" | "err" } | null>(null);
 
   function showToast(msg: string, kind: "ok" | "err" = "ok") {
@@ -51,6 +57,7 @@ export function AdminLeadsClient({
         ? `"${storeName}" approved & website is now LIVE!`
         : `"${storeName}" archived & unpublished.`
     );
+    router.refresh();
   }
 
   async function handleDelete(id: string, storeName: string) {
@@ -67,6 +74,7 @@ export function AdminLeadsClient({
       return;
     }
     showToast(`Lead "${storeName}" deleted.`);
+    router.refresh();
   }
 
   return (

@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
   Clock,
@@ -13,7 +14,11 @@ import {
   Trash2,
 } from "lucide-react";
 import { adminFetch } from "@/lib/adminFetch";
-import { daysUntilRenewal, formatIndianDate } from "@/lib/defaults";
+import {
+  daysUntilRenewal,
+  formatIndianDate,
+  getShopDisplayStatus,
+} from "@/lib/defaults";
 import { getShopTheme } from "@/lib/themes";
 import type { PublicShop, SubscriptionStatus } from "@/lib/types";
 import { AdminShell } from "./AdminShell";
@@ -25,11 +30,11 @@ interface AdminShopsListClientProps {
 }
 
 function isShopPaused(s: PublicShop): boolean {
-  return s.subscription_status === "suspended";
+  return getShopDisplayStatus(s) === "paused";
 }
 
 function isShopPending(s: PublicShop): boolean {
-  return !s.is_published && s.subscription_status !== "suspended";
+  return getShopDisplayStatus(s) === "pending";
 }
 
 export function AdminShopsListClient({
@@ -37,7 +42,12 @@ export function AdminShopsListClient({
   pendingLeadsCount,
   backend,
 }: AdminShopsListClientProps) {
+  const router = useRouter();
   const [shops, setShops] = useState<PublicShop[]>(initialShops);
+
+  useEffect(() => {
+    setShops(initialShops);
+  }, [initialShops]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<
     "all" | "live" | "pending" | "renewal" | "paused"
@@ -80,18 +90,20 @@ export function AdminShopsListClient({
   }, [shops, search, statusFilter, dateFrom, dateTo]);
 
   async function handleTogglePause(shop: PublicShop) {
-    const pausedNow = isShopPaused(shop);
-    const nextPatch = pausedNow
+    const status = getShopDisplayStatus(shop);
+    const shouldGoLive = status !== "live";
+    const nextPatch = shouldGoLive
       ? { is_published: true, subscription_status: "active" as SubscriptionStatus }
       : { is_published: false, subscription_status: "suspended" as SubscriptionStatus };
 
-    if (
-      !window.confirm(
-        pausedNow
+    const confirmMsg =
+      status === "pending"
+        ? `Approve & publish live website for "${shop.name}"?`
+        : status === "paused"
           ? `Resume live website for "${shop.name}"?`
-          : `Pause website for "${shop.name}"? Visitors will see the Renewal / Contact Support page.`
-      )
-    ) {
+          : `Pause website for "${shop.name}"? Visitors will see the Renewal / Contact Support page.`;
+
+    if (!window.confirm(confirmMsg)) {
       return;
     }
 
@@ -107,14 +119,21 @@ export function AdminShopsListClient({
       body: JSON.stringify(nextPatch),
     });
     if (res.status === 401) return;
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       setShops(snapshot);
       showToast(data.error || "Failed to update status.", "err");
       return;
     }
     setShops((prev) => prev.map((s) => (s.slug === shop.slug ? data.shop : s)));
-    showToast(pausedNow ? `${shop.name} resumed LIVE!` : `${shop.name} paused.`);
+    showToast(
+      status === "pending"
+        ? `${shop.name} approved & LIVE!`
+        : shouldGoLive
+          ? `${shop.name} resumed LIVE!`
+          : `${shop.name} paused.`
+    );
+    router.refresh();
   }
 
   async function handleDelete(shop: PublicShop) {
@@ -136,6 +155,7 @@ export function AdminShopsListClient({
       return;
     }
     showToast(`Deleted "${shop.name}".`);
+    router.refresh();
   }
 
   return (
@@ -361,12 +381,19 @@ export function AdminShopsListClient({
                           type="button"
                           onClick={() => void handleTogglePause(s)}
                           className={`px-2.5 py-1.5 rounded-lg font-bold inline-flex items-center gap-1 ${
-                            paused
-                              ? "bg-blue-600 hover:bg-blue-700 text-white"
-                              : "bg-amber-100 hover:bg-amber-200 text-amber-900"
+                            pending
+                              ? "bg-emerald-600 hover:bg-emerald-700 text-white"
+                              : paused
+                                ? "bg-blue-600 hover:bg-blue-700 text-white"
+                                : "bg-amber-100 hover:bg-amber-200 text-amber-900"
                           }`}
                         >
-                          {paused ? (
+                          {pending ? (
+                            <>
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              Publish
+                            </>
+                          ) : paused ? (
                             <>
                               <PlayCircle className="w-3.5 h-3.5" />
                               Resume

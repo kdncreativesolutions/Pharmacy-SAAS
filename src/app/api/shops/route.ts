@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { isAdminAuthenticated } from "@/lib/auth";
@@ -54,6 +55,9 @@ export async function POST(req: NextRequest) {
       ...parsed.data,
       performed_by: "Master Admin",
     });
+    revalidatePath("/admin");
+    revalidatePath("/admin/shops");
+    revalidatePath(`/${shop.slug}`);
     return NextResponse.json({ shop }, { status: 201 });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to create shop";

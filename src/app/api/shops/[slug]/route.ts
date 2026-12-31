@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { isAdminAuthenticated } from "@/lib/auth";
@@ -73,6 +74,11 @@ export async function PATCH(
     if (!updated) {
       return NextResponse.json({ error: "Pharmacy not found" }, { status: 404 });
     }
+    revalidatePath("/admin");
+    revalidatePath("/admin/shops");
+    revalidatePath(`/admin/shops/${slug}`);
+    revalidatePath(`/${slug}`);
+    revalidatePath("/");
     return NextResponse.json({ shop: updated });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to update shop";
@@ -92,5 +98,10 @@ export async function DELETE(
   if (!deleted) {
     return NextResponse.json({ error: "Pharmacy not found" }, { status: 404 });
   }
+  revalidatePath("/admin");
+  revalidatePath("/admin/shops");
+  revalidatePath(`/admin/shops/${slug}`);
+  revalidatePath(`/${slug}`);
+  revalidatePath("/");
   return NextResponse.json({ ok: true });
 }

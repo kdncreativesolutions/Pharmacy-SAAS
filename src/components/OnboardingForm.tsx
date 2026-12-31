@@ -67,6 +67,8 @@ export function OnboardingForm({ selectedPlan, planTrigger }: OnboardingFormProp
     return () => clearTimeout(t);
   }, [selectedPlan, planTrigger]);
   const [stockFile, setStockFile] = useState<File | null>(null);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string>("");
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const [errorBanner, setErrorBanner] = useState("");
@@ -157,6 +159,38 @@ export function OnboardingForm({ selectedPlan, planTrigger }: OnboardingFormProp
     });
   }
 
+  function handlePhotoFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0] || null;
+    if (!file) {
+      setPhotoFile(null);
+      setPhotoPreview("");
+      return;
+    }
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        pharmacist_photo: "Only JPG, PNG, or WebP images are allowed.",
+      }));
+      e.target.value = "";
+      return;
+    }
+    if (file.size > 3 * 1024 * 1024) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        pharmacist_photo: "Profile photo must be smaller than 3 MB.",
+      }));
+      e.target.value = "";
+      return;
+    }
+    setPhotoFile(file);
+    setPhotoPreview(URL.createObjectURL(file));
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      delete next.pharmacist_photo;
+      return next;
+    });
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setErrorBanner("");
@@ -187,6 +221,9 @@ export function OnboardingForm({ selectedPlan, planTrigger }: OnboardingFormProp
       fd.append("consent_accepted", String(form.consent_accepted));
       if (stockFile) {
         fd.append("stock_file", stockFile);
+      }
+      if (photoFile) {
+        fd.append("pharmacist_photo", photoFile);
       }
 
       const res = await fetch("/api/onboarding", {
@@ -446,6 +483,60 @@ export function OnboardingForm({ selectedPlan, planTrigger }: OnboardingFormProp
               </p>
             )}
           </div>
+        </div>
+
+        {/* Pharmacist Profile Photo Upload (Optional) */}
+        <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 sm:p-5 space-y-2.5">
+          <div className="text-sm font-bold text-slate-900">
+            Pharmacist Passport Photo (Optional)
+          </div>
+          <p className="text-xs text-slate-600">
+            Displayed on your pharmacy&apos;s UP FSDA disclosure card. JPG, PNG or WebP (max 3 MB).
+          </p>
+          <div className="flex flex-wrap items-center gap-4 pt-1">
+            {photoPreview ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={photoPreview}
+                alt="Pharmacist preview"
+                className="w-16 h-20 rounded-xl object-cover border-2 border-emerald-500 shadow-sm shrink-0"
+              />
+            ) : (
+              <div className="w-16 h-20 rounded-xl bg-white border-2 border-dashed border-slate-300 flex items-center justify-center text-[10px] font-bold text-slate-400 text-center px-1 shrink-0">
+                No Photo
+              </div>
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-slate-300 hover:border-emerald-500 text-xs font-bold text-slate-800 cursor-pointer shadow-sm transition">
+                <Upload className="w-3.5 h-3.5 text-emerald-700" />
+                {photoFile ? "Change Photo" : "Upload Profile Photo"}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handlePhotoFileChange}
+                  className="hidden"
+                />
+              </label>
+              {photoFile && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPhotoFile(null);
+                    setPhotoPreview("");
+                  }}
+                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  Remove
+                </button>
+              )}
+            </div>
+          </div>
+          {fieldErrors.pharmacist_photo && (
+            <p className="text-xs font-medium text-rose-600">
+              {fieldErrors.pharmacist_photo}
+            </p>
+          )}
         </div>
 
         {/* Medicine Excel / CSV Upload Box + Blank Template Download */}

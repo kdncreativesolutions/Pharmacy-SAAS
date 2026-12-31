@@ -1,3 +1,6 @@
+import fs from "fs/promises";
+import path from "path";
+import { revalidatePath } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { isAdminAuthenticated } from "@/lib/auth";
@@ -10,8 +13,16 @@ import {
   buildWhatsAppDeliveryMessage,
   getShopPublicUrl,
   getSubdomainDisplayUrl,
+  slugify,
 } from "@/lib/defaults";
 import { parseStockSpreadsheetBuffer } from "@/lib/excel";
+import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
+
+const ALLOWED_PHOTO_TYPES: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
 
 const onboardingSchema = z.object({
   store_name: z.string().min(2, "Store name must be at least 2 characters").max(160),
@@ -48,6 +59,7 @@ export async function POST(req: NextRequest) {
     const contentType = req.headers.get("content-type") || "";
     let rawPayload: Record<string, unknown>;
     let stockFile: File | null = null;
+    let photoFile: File | null = null;
 
     if (contentType.includes("multipart/form-data")) {
       const fd = await req.formData();
@@ -69,6 +81,10 @@ export async function POST(req: NextRequest) {
       const maybeFile = fd.get("stock_file");
       if (maybeFile instanceof File && maybeFile.size > 0) {
         stockFile = maybeFile;
+      }
+      const maybePhoto = fd.get("pharmacist_photo");
+      if (maybePhoto instanceof File && maybePhoto.size > 0) {
+        photoFile = maybePhoto;
       }
     } else {
       rawPayload = await req.json();
@@ -121,7 +137,55 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const { request, shop } = await submitOnboardingRequest(parsed.data);
+    // Validate & upload optional pharmacist profile photo
+    let pharmacistPhotoUrl = "";
+    if (photoFile) {
+      const ext = ALLOWED_PHOTO_TYPES[photoFile.type];
+      if (!ext) {
+        return NextResponse.json(
+          { error: "Profile photo must be JPG, PNG, or WebP." },
+          { status: 400 }
+        );
+      }
+      if (photoFile.size > 3 * 1024 * 1024) {
+        return NextResponse.json(
+          { error: "Profile photo must be smaller than 3 MB." },
+          { status: 400 }
+        );
+      }
+      const buffer = Buffer.from(await photoFile.arrayBuffer());
+      const fileName = `${slugify(parsed.data.store_name)}-${Date.now()}.${ext}`;
+      if (isSupabaseConfigured()) {
+        const sb = getSupabaseAdmin();
+        const { error: uploadErr } = await sb.storage
+          .from("pharmacist-photos")
+          .upload(fileName, buffer, {
+            contentType: photoFile.type,
+            upsert: true,
+          });
+        if (!uploadErr) {
+          const { data } = sb.storage.from("pharmacist-photos").getPublicUrl(fileName);
+          pharmacistPhotoUrl = data.publicUrl;
+        }
+      } else {
+        try {
+          const uploadsDir = path.join(process.cwd(), "public", "uploads");
+          await fs.mkdir(uploadsDir, { recursive: true });
+          await fs.writeFile(path.join(uploadsDir, fileName), buffer);
+          pharmacistPhotoUrl = `/uploads/${fileName}`;
+        } catch {
+          pharmacistPhotoUrl = `data:${photoFile.type};base64,${buffer.toString("base64")}`;
+        }
+      }
+    }
+
+    const { request, shop } = await submitOnboardingRequest({
+      ...parsed.data,
+      pharmacist_photo_url: pharmacistPhotoUrl,
+    });
+    revalidatePath("/admin");
+    revalidatePath("/admin/shops");
+    revalidatePath("/admin/leads");
 
     let importedMedicines = 0;
     if (parsedStock && parsedStock.rows.length > 0) {
