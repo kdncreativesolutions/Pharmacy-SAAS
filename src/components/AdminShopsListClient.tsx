@@ -18,6 +18,7 @@ import {
   daysUntilRenewal,
   formatIndianDate,
   getShopDisplayStatus,
+  getShopTypeBadge,
 } from "@/lib/defaults";
 import { getShopTheme } from "@/lib/themes";
 import type { PublicShop, SubscriptionStatus } from "@/lib/types";
@@ -83,7 +84,8 @@ export function AdminShopsListClient({
         s.name.toLowerCase().includes(q) ||
         s.city.toLowerCase().includes(q) ||
         s.owner_name.toLowerCase().includes(q) ||
-        s.slug.toLowerCase().includes(q);
+        s.slug.toLowerCase().includes(q) ||
+        getShopTypeBadge(s).label.toLowerCase().includes(q);
 
       return matchStatus && matchFrom && matchTo && matchQuery;
     });
@@ -314,16 +316,17 @@ export function AdminShopsListClient({
                           {s.city} • /{s.slug}
                         </div>
                       </td>
-                      <td className="py-3.5 px-3">
-                        <span
-                          className={`px-2 py-0.5 rounded-full font-bold uppercase text-[10px] ${
-                            s.shop_type === "hospital"
-                              ? "bg-sky-100 text-sky-800"
-                              : "bg-emerald-100 text-emerald-800"
-                          }`}
-                        >
-                          {s.shop_type}
-                        </span>
+                      <td className="py-3.5 px-3 whitespace-nowrap">
+                        {(() => {
+                          const badge = getShopTypeBadge(s);
+                          return (
+                            <span
+                              className={`px-2 py-0.5 rounded-full font-bold uppercase text-[10px] whitespace-nowrap ${badge.className}`}
+                            >
+                              {badge.label}
+                            </span>
+                          );
+                        })()}
                       </td>
                       <td className="py-3.5 px-3">
                         <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700">

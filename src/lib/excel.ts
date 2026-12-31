@@ -1,8 +1,10 @@
 import * as XLSX from "xlsx";
-import { parseStockCsv, type ParsedMedicineRow } from "./csv";
+import { parseStockCsv, parseStockMatrix, type ParsedMedicineRow } from "./csv";
 
 /**
  * Parses an uploaded Excel (.xlsx / .xls) or CSV file buffer into normalized medicine rows.
+ * Uses sheet_to_json(header: 1) so formulas, numeric rates, commas, and Unicode values stay intact,
+ * and skips Marg/Tally/Vyapar banner rows automatically.
  */
 export function parseStockSpreadsheetBuffer(
   buffer: ArrayBuffer | Buffer,
@@ -19,15 +21,20 @@ export function parseStockSpreadsheetBuffer(
   }
 
   // Excel (.xlsx / .xls) via SheetJS
-  const workbook = XLSX.read(buffer, { type: "buffer" });
+  const workbook = XLSX.read(buffer, { type: "buffer", raw: false });
   const firstSheetName = workbook.SheetNames[0];
   if (!firstSheetName) {
     return { rows: [], detectedFormat: "Empty Excel File", skipped: 0 };
   }
 
   const sheet = workbook.Sheets[firstSheetName];
-  const csvText = XLSX.utils.sheet_to_csv(sheet, { blankrows: false });
-  const result = parseStockCsv(csvText);
+  const matrix = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
+    header: 1,
+    blankrows: false,
+    defval: "",
+  });
+
+  const result = parseStockMatrix(matrix);
 
   const excelFormat =
     result.detectedFormat === "Standard CSV"
@@ -66,19 +73,18 @@ export function buildBlankTemplateWorkbook(): Buffer {
 
   // Sheet 2: Short Instructions
   const guide = [
-    ["Column", "Required?", "Example / Allowed Values"],
-    ["Brand", "Yes", "Dolo 650 Tablet"],
-    ["Generic Salt", "Recommended", "Paracetamol 650mg"],
-    ["Manufacturer", "Recommended", "Micro Labs"],
-    ["PTR", "Hospital Only", "22.40 (Purchase rate)"],
-    ["PTC", "Hospital Only", "30.00 (Patient billing rate)"],
-    ["MRP", "Optional", "33.76"],
-    ["Status", "Recommended", "Available | Low Stock | Out of Stock"],
-    ["", "", ""],
-    ["Tip", "Marg / Vyapar / Tally", "You can also upload your direct ERP Excel/CSV export — columns are auto-detected."],
+    ["Column", "Auto-Detected Aliases", "Notes"],
+    ["Brand", "Item Name / Medicine / Particulars / Brand", "Required"],
+    ["Generic Salt", "Salt / Composition / Generic", "Recommended"],
+    ["Manufacturer", "Company / Mfg / Make", "Shown on Hospital Enterprise"],
+    ["PTR", "P.Rate / Purchase Rate / Landing Cost", "Hospital Enterprise Only"],
+    ["PTC", "S.Rate / Billing Rate / Sale Price / MRP", "Hospital Enterprise Only"],
+    ["MRP", "MRP / Max Retail Price", "Optional"],
+    ["Status / Qty", "Status OR Closing Qty (> 0 = Available, 0 = Out of Stock)", "Blank/invalid shows '-'"],
+    ["Privacy Filter", "Supplier, Batch, Expiry, GST, Profit %, Patient Info", "Automatically ignored!"],
   ];
   const wsGuide = XLSX.utils.aoa_to_sheet(guide);
-  wsGuide["!cols"] = [{ wch: 18 }, { wch: 22 }, { wch: 48 }];
+  wsGuide["!cols"] = [{ wch: 18 }, { wch: 48 }, { wch: 30 }];
   XLSX.utils.book_append_sheet(wb, wsGuide, "Instructions");
 
   return XLSX.write(wb, { type: "buffer", bookType: "xlsx" }) as Buffer;

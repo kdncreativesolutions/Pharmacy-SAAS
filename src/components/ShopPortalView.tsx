@@ -12,7 +12,7 @@ import {
   ShieldCheck,
   UserCheck,
 } from "lucide-react";
-import { formatIndianDate } from "@/lib/defaults";
+import { formatIndianDate, getPlanFeatures } from "@/lib/defaults";
 import { getDict } from "@/lib/i18n";
 import { getShopTheme } from "@/lib/themes";
 import type { Lang, Medicine, PublicShop } from "@/lib/types";
@@ -39,7 +39,10 @@ export function ShopPortalView({
   const t = getDict(lang);
   // Color theme is strictly controlled from the Master Admin Panel (never exposed to public)
   const theme = getShopTheme(shop.template);
-  const isHospital = shop.shop_type === "hospital";
+  const features = getPlanFeatures(shop.plan_tier);
+  // Show full Manufacturer + PTR + PTC columns on Hospital Enterprise tier
+  const isHospital = features.fullPtrPtc || shop.shop_type === "hospital";
+  const showHindiToggle = features.bilingualToggle;
 
   const filteredMedicines = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -107,41 +110,43 @@ export function ShopPortalView({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {/* Hindi / English Switcher */}
-            <div className="inline-flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-200 text-xs">
-              <button
-                type="button"
-                onClick={() => setLang("en")}
-                style={
-                  lang === "en"
-                    ? { backgroundColor: theme.swatchPrimary, color: "#ffffff" }
-                    : undefined
-                }
-                className={`px-2.5 py-1 rounded-md font-semibold transition ${
-                  lang === "en"
-                    ? `${theme.accentBg} text-white shadow-sm`
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                EN
-              </button>
-              <button
-                type="button"
-                onClick={() => setLang("hi")}
-                style={
-                  lang === "hi"
-                    ? { backgroundColor: theme.swatchPrimary, color: "#ffffff" }
-                    : undefined
-                }
-                className={`px-2.5 py-1 rounded-md font-semibold transition ${
-                  lang === "hi"
-                    ? `${theme.accentBg} text-white shadow-sm`
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                हिन्दी
-              </button>
-            </div>
+            {/* Hindi / English Switcher (Enabled on Retail Auto-Sync & Hospital Enterprise) */}
+            {showHindiToggle && (
+              <div className="inline-flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-200 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setLang("en")}
+                  style={
+                    lang === "en"
+                      ? { backgroundColor: theme.swatchPrimary, color: "#ffffff" }
+                      : undefined
+                  }
+                  className={`px-2.5 py-1 rounded-md font-semibold transition ${
+                    lang === "en"
+                      ? `${theme.accentBg} text-white shadow-sm`
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  EN
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLang("hi")}
+                  style={
+                    lang === "hi"
+                      ? { backgroundColor: theme.swatchPrimary, color: "#ffffff" }
+                      : undefined
+                  }
+                  className={`px-2.5 py-1 rounded-md font-semibold transition ${
+                    lang === "hi"
+                      ? `${theme.accentBg} text-white shadow-sm`
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  हिन्दी
+                </button>
+              </div>
+            )}
 
             <button
               type="button"
@@ -445,9 +450,9 @@ export function ShopPortalView({
                       <thead>
                         <tr className="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                           <th className="py-3 pr-3">{t.colBrand}</th>
-                          <th className="py-3 px-2">{t.colMfg}</th>
                           {isHospital && (
                             <>
+                              <th className="py-3 px-2">{t.colMfg}</th>
                               <th className="py-3 px-2">{t.colPtr}</th>
                               <th className="py-3 px-2">{t.colPtc}</th>
                             </>
@@ -470,11 +475,11 @@ export function ShopPortalView({
                                 {m.generic_salt}
                               </div>
                             </td>
-                            <td className="py-3 px-2 text-xs text-slate-700">
-                              {m.manufacturer}
-                            </td>
                             {isHospital && (
                               <>
+                                <td className="py-3 px-2 text-xs text-slate-700">
+                                  {m.manufacturer}
+                                </td>
                                 <td className="py-3 px-2 text-xs font-semibold text-slate-700">
                                   ₹{Number(m.ptr).toFixed(2)}
                                 </td>
@@ -512,7 +517,7 @@ export function ShopPortalView({
                             <div className="text-xs text-slate-500 mt-0.5">
                               {m.generic_salt}
                             </div>
-                            {m.manufacturer && m.manufacturer !== "-" && (
+                            {isHospital && m.manufacturer && m.manufacturer !== "-" && (
                               <div className="text-[11px] font-medium text-slate-400 mt-0.5">
                                 {m.manufacturer}
                               </div>

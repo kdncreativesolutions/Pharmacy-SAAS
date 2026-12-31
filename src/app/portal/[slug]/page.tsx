@@ -26,6 +26,7 @@ export default async function ShopOwnerPortalPage({
     <PortalClient
       slug={shop.slug}
       shopName={shop.name}
+      planTier={shop.plan_tier}
       initialAuthenticated={authenticated}
       initialLastUpdated={shop.stock_last_updated}
       initialMedicines={medicines}

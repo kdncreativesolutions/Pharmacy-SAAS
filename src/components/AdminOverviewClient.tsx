@@ -20,6 +20,7 @@ import {
   daysUntilRenewal,
   formatIndianDate,
   getShopDisplayStatus,
+  getShopTypeBadge,
 } from "@/lib/defaults";
 import { getShopTheme } from "@/lib/themes";
 import type { PublicShop, SubscriptionStatus } from "@/lib/types";
@@ -509,7 +510,7 @@ export function AdminOverviewClient({
                         {s.name}
                       </div>
                       <div className="text-xs text-slate-500">
-                        {s.city} • {s.shop_type.toUpperCase()} • Valid till{" "}
+                        {s.city} • {getShopTypeBadge(s).label} • Valid till{" "}
                         {formatIndianDate(s.renewal_date)}
                       </div>
                     </div>
