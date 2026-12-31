@@ -493,7 +493,7 @@ export function OnboardingForm({ selectedPlan, planTrigger }: OnboardingFormProp
                 <div className="text-[11px] text-slate-500">
                   {stockFile
                     ? `${(stockFile.size / 1024).toFixed(1)} KB ready to import`
-                    : "Optional — if skipped, 12 sample medicines are added so you can preview immediately."}
+                    : "Optional — if skipped, your medicine list will stay blank until you upload Excel/CSV."}
                 </div>
               </div>
             </div>
@@ -572,65 +572,74 @@ export function OnboardingForm({ selectedPlan, planTrigger }: OnboardingFormProp
         </div>
       </form>
 
-      {/* Success Card with Working QR */}
+      {/* Success Card — Pending Admin Approval (NO live URL / QR before approval) */}
       {result && (
-        <div className="bg-emerald-50 border-t-2 border-emerald-300 p-6 sm:p-8">
-          <div className="flex flex-col sm:flex-row items-start gap-5">
-            <div className="bg-white p-2.5 rounded-2xl border-2 border-emerald-700 shadow-sm shrink-0 mx-auto sm:mx-0">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={`/api/qr?url=${encodeURIComponent(clientLiveUrl)}&format=png`}
-                alt="Generated Shop QR Code"
-                className="w-32 h-32 block"
-              />
+        <div className="bg-emerald-50 border-t-2 border-emerald-400 p-6 sm:p-8">
+          <div className="flex items-start gap-4">
+            <div className="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+              <Check className="w-6 h-6" />
             </div>
-            <div className="flex-1 w-full">
-              <div className="flex items-center gap-2 text-emerald-900 font-extrabold text-lg">
-                <Check className="w-5 h-5 text-emerald-600" />
-                {result.shop.name} is LIVE!
+            <div className="flex-1">
+              <div className="inline-block px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-bold uppercase mb-2">
+                Pending Admin Approval
               </div>
-              <p className="text-xs sm:text-sm text-emerald-800 mt-1">
-                {result.importedMedicines} medicines loaded
-                {result.uploadedFormat ? ` (${result.uploadedFormat})` : " (starter pack)"}.
-                Scan the QR code with your phone camera to test right now!
+              <h3 className="text-emerald-950 font-extrabold text-lg sm:text-xl leading-tight">
+                Your website details have been shared successfully!
+              </h3>
+              <p className="text-xs sm:text-sm text-emerald-900 mt-1.5 leading-relaxed">
+                Thank you for registering <strong>{result.shop.name}</strong>. Our
+                team is reviewing your details — <strong>after approval, your
+                pharmacy website and Counter QR code will go live.</strong>
               </p>
 
-              <div className="mt-3 bg-white rounded-xl border border-emerald-200 p-3">
-                <div className="text-[10px] font-bold text-slate-500 uppercase">
-                  Live Store URL
+              <div className="mt-4 bg-white rounded-2xl border border-emerald-200 p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div>
+                  <span className="text-slate-500 font-semibold">Pharmacy Name</span>
+                  <div className="font-bold text-slate-900 mt-0.5">{result.shop.name}</div>
                 </div>
-                <div className="text-xs sm:text-sm font-mono font-bold text-emerald-700 break-all">
-                  {clientLiveUrl}
+                <div>
+                  <span className="text-slate-500 font-semibold">Drug Licence</span>
+                  <div className="font-mono font-bold text-slate-900 mt-0.5">
+                    {result.shop.form_20} / {result.shop.form_21}
+                  </div>
+                </div>
+                <div>
+                  <span className="text-slate-500 font-semibold">Medicines Uploaded</span>
+                  <div className="font-bold text-slate-900 mt-0.5">
+                    {result.importedMedicines > 0
+                      ? `${result.importedMedicines} medicines (${result.uploadedFormat || "Uploaded"})`
+                      : "None (Blank — can upload anytime)"}
+                  </div>
+                </div>
+                <div>
+                  <span className="text-slate-500 font-semibold">Status</span>
+                  <div className="font-bold text-amber-700 mt-0.5">
+                    Under Review (Not Live Yet)
+                  </div>
                 </div>
               </div>
 
-              <div className="mt-4 flex flex-wrap gap-2.5">
-                <Link
-                  href={`/${result.shop.slug}`}
-                  className="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs sm:text-sm shadow transition inline-flex items-center gap-1.5"
-                >
-                  Open My Pharmacy Website
-                  <ExternalLink className="w-4 h-4" />
-                </Link>
+              <div className="mt-5 flex flex-wrap gap-3">
                 <a
-                  href={`/api/qr?url=${encodeURIComponent(clientLiveUrl)}&format=png`}
-                  download={`${result.shop.slug}-qr.png`}
-                  className="px-4 py-2.5 rounded-xl bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-100 font-semibold text-xs sm:text-sm transition inline-flex items-center gap-1.5"
+                  href={buildAgencyWhatsAppUrl(
+                    `Namaste! I just submitted my pharmacy details for *${result.shop.name}* (Licence: ${result.shop.form_20}). Please approve my website.`
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-5 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white font-bold text-xs sm:text-sm shadow transition inline-flex items-center gap-2"
                 >
-                  <Download className="w-4 h-4" />
-                  Download QR
+                  <MessageCircle className="w-4 h-4 fill-current" />
+                  Chat on WhatsApp for Fast Approval
                 </a>
                 <button
                   type="button"
-                  onClick={copyWhatsApp}
-                  className="px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold text-xs sm:text-sm transition inline-flex items-center gap-1.5"
+                  onClick={() => {
+                    setResult(null);
+                    setStockFile(null);
+                  }}
+                  className="px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold text-xs sm:text-sm transition"
                 >
-                  {copied ? (
-                    <Check className="w-4 h-4 text-emerald-600" />
-                  ) : (
-                    <Copy className="w-4 h-4" />
-                  )}
-                  {copied ? "Copied!" : "Copy Share Msg"}
+                  Submit Another Pharmacy
                 </button>
               </div>
             </div>

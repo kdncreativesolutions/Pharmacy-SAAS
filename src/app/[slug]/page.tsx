@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { PharmacyPausedView } from "@/components/PharmacyPausedView";
@@ -8,18 +9,26 @@ import { getShopPublicUrl } from "@/lib/defaults";
 
 export const dynamic = "force-dynamic";
 
+// Deduplicates DB lookup between generateMetadata and page render (1 query instead of 2)
+const getCachedShop = cache(async (slug: string) => {
+  return getShopBySlug(slug, { includeUnpublished: true });
+});
+
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const shop = await getShopBySlug(slug, { includeUnpublished: true });
+  const shop = await getCachedShop(slug);
   if (!shop) {
     return { title: "Pharmacy Not Found — MedVerify UP" };
   }
-  if (!shop.is_published || shop.subscription_status === "suspended") {
+  if (shop.subscription_status === "suspended") {
     return { title: `${shop.name} — Website Temporarily Paused` };
+  }
+  if (!shop.is_published) {
+    return { title: `${shop.name} — Pending Admin Approval` };
   }
   return {
     title: `${shop.name} — UP FSDA Public Disclosure Portal`,
@@ -33,14 +42,16 @@ export default async function DynamicShopPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const shop = await getShopBySlug(slug, { includeUnpublished: true });
+  const shop = await getCachedShop(slug);
   if (!shop) {
     notFound();
   }
 
-  // If paused or suspended, show dedicated Renewal / Contact Support page
-  if (!shop.is_published || shop.subscription_status === "suspended") {
-    return <PharmacyPausedView shop={shop} />;
+  if (shop.subscription_status === "suspended") {
+    return <PharmacyPausedView shop={shop} mode="paused" />;
+  }
+  if (!shop.is_published) {
+    return <PharmacyPausedView shop={shop} mode="pending" />;
   }
 
   const h = await headers();
