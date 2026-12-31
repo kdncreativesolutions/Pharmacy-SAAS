@@ -32,11 +32,16 @@ interface OnboardingResult {
 
 type FieldErrors = Partial<Record<string, string>>;
 
-export function OnboardingForm() {
+interface OnboardingFormProps {
+  selectedPlan?: "starter" | "autosync" | "enterprise";
+  planTrigger?: number;
+}
+
+export function OnboardingForm({ selectedPlan, planTrigger }: OnboardingFormProps) {
   const [form, setForm] = useState({
     store_name: "",
-    shop_type: "retail",
-    plan_tier: "starter",
+    shop_type: selectedPlan === "enterprise" ? "hospital" : "retail",
+    plan_tier: selectedPlan || "starter",
     phone: "",
     form_20: "",
     form_21: "",
@@ -47,6 +52,20 @@ export function OnboardingForm() {
     city: "",
     consent_accepted: false,
   });
+  const [planHighlight, setPlanHighlight] = useState(false);
+
+  // Sync chosen pricing card plan & matching shop type automatically
+  React.useEffect(() => {
+    if (!selectedPlan) return;
+    setForm((prev) => ({
+      ...prev,
+      plan_tier: selectedPlan,
+      shop_type: selectedPlan === "enterprise" ? "hospital" : "retail",
+    }));
+    setPlanHighlight(true);
+    const t = setTimeout(() => setPlanHighlight(false), 1800);
+    return () => clearTimeout(t);
+  }, [selectedPlan, planTrigger]);
   const [stockFile, setStockFile] = useState<File | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
@@ -390,8 +409,19 @@ export function OnboardingForm() {
             </label>
             <select
               value={form.plan_tier}
-              onChange={(e) => setField("plan_tier", e.target.value)}
-              className={inputClass("plan_tier")}
+              onChange={(e) => {
+                const nextPlan = e.target.value;
+                setForm((prev) => ({
+                  ...prev,
+                  plan_tier: nextPlan as "starter" | "autosync" | "enterprise",
+                  shop_type: nextPlan === "enterprise" ? "hospital" : prev.shop_type,
+                }));
+              }}
+              className={`${inputClass("plan_tier")} ${
+                planHighlight
+                  ? "border-emerald-600 ring-4 ring-emerald-200 bg-emerald-50"
+                  : ""
+              }`}
             >
               <option value="starter">Retail Starter — ₹2,999 / year</option>
               <option value="autosync">Retail Auto-Sync — ₹5,999 / year</option>
