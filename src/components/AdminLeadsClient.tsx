@@ -54,7 +54,11 @@ export function AdminLeadsClient({
     }
     showToast(
       status === "approved"
-        ? `"${storeName}" approved & website is now LIVE!`
+        ? data.emailSent
+          ? `"${storeName}" approved LIVE & email sent to client!`
+          : data.emailSkipped
+            ? `"${storeName}" approved LIVE! (Email skipped: ${data.emailError || "configure EmailJS"})`
+            : `"${storeName}" approved LIVE! (Email failed to send)`
         : `"${storeName}" archived & unpublished.`
     );
     router.refresh();
@@ -124,6 +128,11 @@ export function AdminLeadsClient({
                       <div className="text-slate-500">
                         {r.owner_name} • {r.phone}
                       </div>
+                      {r.email && (
+                        <div className="text-[11px] font-medium text-sky-700 mt-0.5">
+                          {r.email}
+                        </div>
+                      )}
                     </td>
                     <td className="py-3.5 px-3">
                       <div className="font-mono font-semibold">{r.form_20}</div>

@@ -38,7 +38,7 @@ export default async function AdminShopDetailPage({
       pendingLeadsCount={pendingLeadsCount}
       backend={getDataBackendName()}
       appBaseUrl={process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}
-      rootDomain={process.env.NEXT_PUBLIC_ROOT_DOMAIN || "medverify.in"}
+      rootDomain={process.env.NEXT_PUBLIC_ROOT_DOMAIN || "dawaup.in"}
     />
   );
 }

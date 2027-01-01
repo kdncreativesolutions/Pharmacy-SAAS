@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "MedVerify UP — Dynamic FSDA Pharmacy Compliance SaaS",
+  title: "DawaUP — Dynamic FSDA Pharmacy Compliance SaaS",
   description:
     "Dynamic multi-tenant public disclosure websites, Counter QR standees, and weekly stock portals for Uttar Pradesh retail medical stores and hospital pharmacies.",
 };

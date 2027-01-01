@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{subject}}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f1f5f9;font-family:'Segoe UI',Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f1f5f9;padding:28px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background-color:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e2e8f0;box-shadow:0 4px 16px rgba(10,34,64,0.08);">
+          <!-- Header -->
+          <tr>
+            <td style="background:linear-gradient(135deg,#0A2240 0%,#065f46 100%);padding:24px 28px;color:#ffffff;">
+              <div style="font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#6ee7b7;margin-bottom:6px;">
+                DawaUP • Admin Lead Alert
+              </div>
+              <div style="font-size:22px;font-weight:800;line-height:1.25;">
+                New Pharmacy Registration
+              </div>
+              <div style="font-size:13px;color:#e2e8f0;margin-top:6px;">
+                A new pharmacy submitted details on <strong>dawaup.in</strong> and is waiting for your approval.
+              </div>
+            </td>
+          </tr>
+
+          <!-- Store Summary Banner -->
+          <tr>
+            <td style="padding:20px 28px 8px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px;padding:14px 16px;">
+                <tr>
+                  <td>
+                    <div style="font-size:11px;font-weight:700;color:#047857;text-transform:uppercase;letter-spacing:0.6px;">
+                      Store Name
+                    </div>
+                    <div style="font-size:18px;font-weight:800;color:#0A2240;margin-top:2px;">
+                      {{store_name}}
+                    </div>
+                  </td>
+                  <td align="right" style="vertical-align:middle;">
+                    <span style="display:inline-block;background-color:#047857;color:#ffffff;font-size:11px;font-weight:700;padding:6px 12px;border-radius:999px;">
+                      {{plan_name}}
+                    </span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Details Table -->
+          <tr>
+            <td style="padding:12px 28px 20px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;font-size:13px;">
+                <tr>
+                  <td style="padding:10px 8px;border-bottom:1px solid #e2e8f0;color:#64748b;font-weight:600;width:38%;">Licence Holder / Owner</td>
+                  <td style="padding:10px 8px;border-bottom:1px solid #e2e8f0;color:#0f172a;font-weight:700;">{{owner_name}}</td>
+                </tr>
+                <tr>
+                  <td style="padding:10px 8px;border-bottom:1px solid #e2e8f0;color:#64748b;font-weight:600;">Phone / WhatsApp</td>
+                  <td style="padding:10px 8px;border-bottom:1px solid #e2e8f0;color:#0f172a;font-weight:700;">{{phone}}</td>
+                </tr>
+                <tr>
+                  <td style="padding:10px 8px;border-bottom:1px solid #e2e8f0;color:#64748b;font-weight:600;">Client Email</td>
+                  <td style="padding:10px 8px;border-bottom:1px solid #e2e8f0;color:#0369a1;font-weight:600;">{{client_email}}</td>
+                </tr>
+                <tr>
+                  <td style="padding:10px 8px;border-bottom:1px solid #e2e8f0;color:#64748b;font-weight:600;">City / District</td>
+                  <td style="padding:10px 8px;border-bottom:1px solid #e2e8f0;color:#0f172a;">{{city}}</td>
+                </tr>
+                <tr>
+                  <td style="padding:10px 8px;border-bottom:1px solid #e2e8f0;color:#64748b;font-weight:600;">Drug Licence (20 / 21)</td>
+                  <td style="padding:10px 8px;border-bottom:1px solid #e2e8f0;color:#0f172a;font-family:Consolas,monospace;font-weight:700;">{{form_20}} / {{form_21}}</td>
+                </tr>
+                <tr>
+                  <td style="padding:10px 8px;border-bottom:1px solid #e2e8f0;color:#64748b;font-weight:600;">Registered Pharmacist</td>
+                  <td style="padding:10px 8px;border-bottom:1px solid #e2e8f0;color:#0f172a;">{{pharmacist_name}} ({{uppc_reg_no}})</td>
+                </tr>
+                <tr>
+                  <td style="padding:10px 8px;border-bottom:1px solid #e2e8f0;color:#64748b;font-weight:600;">Premises Address</td>
+                  <td style="padding:10px 8px;border-bottom:1px solid #e2e8f0;color:#0f172a;">{{address}}</td>
+                </tr>
+                <tr>
+                  <td style="padding:10px 8px;color:#64748b;font-weight:600;">Uploaded Medicines</td>
+                  <td style="padding:10px 8px;color:#0f172a;font-weight:700;">{{imported_medicines}} items</td>
+                </tr>
+              </table>
+
+              <!-- CTA Button -->
+              <div style="text-align:center;margin-top:24px;">
+                <a href="{{admin_leads_url}}" style="display:inline-block;background-color:#047857;color:#ffffff;text-decoration:none;font-size:14px;font-weight:800;padding:13px 28px;border-radius:10px;">
+                  Review &amp; Approve Lead →
+                </a>
+              </div>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="background-color:#f8fafc;border-top:1px solid #e2e8f0;padding:16px 28px;text-align:center;font-size:11px;color:#64748b;">
+              Automated notification from <strong>DawaUP</strong> (dawaup.in) • Support: care.dawaup@gmail.com
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

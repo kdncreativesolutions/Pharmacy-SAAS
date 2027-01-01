@@ -15,6 +15,7 @@ import {
   getSubdomainDisplayUrl,
   slugify,
 } from "@/lib/defaults";
+import { sendAdminNewRegistrationEmail } from "@/lib/emailjs";
 import { parseStockSpreadsheetBuffer } from "@/lib/excel";
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
 
@@ -44,6 +45,7 @@ const onboardingSchema = z.object({
     .refine((v) => /^[6-9]\d{9}$/.test(v), {
       message: "Enter a valid 10-digit Indian mobile number starting with 6–9.",
     }),
+  email: z.string().trim().email("Enter a valid email address").max(160),
   form_20: z.string().min(3, "Drug Licence Form 20 is required").max(80),
   form_21: z.string().min(3, "Drug Licence Form 21 is required").max(80),
   owner_name: z.string().min(2, "Licence holder name is required").max(120),
@@ -79,6 +81,7 @@ export async function POST(req: NextRequest) {
         template: String(fd.get("template") || "emerald"),
         plan_tier: String(fd.get("plan_tier") || "autosync"),
         phone: String(fd.get("phone") || ""),
+        email: String(fd.get("email") || ""),
         form_20: String(fd.get("form_20") || ""),
         form_21: String(fd.get("form_21") || ""),
         owner_name: String(fd.get("owner_name") || ""),
@@ -216,6 +219,24 @@ export async function POST(req: NextRequest) {
     const subdomainUrl = getSubdomainDisplayUrl(shop.slug);
     const whatsappMessage = buildWhatsAppDeliveryMessage(shop, liveUrl);
 
+    // Send new registration alert email to Admin (care.dawaup@gmail.com) via EmailJS
+    const baseOrigin = origin || process.env.NEXT_PUBLIC_APP_URL || "https://dawaup.in";
+    const emailResult = await sendAdminNewRegistrationEmail({
+      storeName: parsed.data.store_name,
+      ownerName: parsed.data.owner_name,
+      phone: parsed.data.phone,
+      clientEmail: parsed.data.email,
+      city: parsed.data.city || "Uttar Pradesh",
+      form20: parsed.data.form_20,
+      form21: parsed.data.form_21,
+      pharmacistName: parsed.data.pharmacist_name,
+      uppcRegNo: parsed.data.uppc_reg_no,
+      planTier: parsed.data.plan_tier,
+      address: parsed.data.address,
+      adminLeadsUrl: `${baseOrigin.replace(/\/$/, "")}/admin/leads`,
+      importedMedicines,
+    });
+
     return NextResponse.json(
       {
         request,
@@ -225,6 +246,7 @@ export async function POST(req: NextRequest) {
         whatsappMessage,
         importedMedicines,
         uploadedFormat: parsedStock?.detectedFormat || null,
+        adminEmailSent: emailResult.sent,
       },
       { status: 201 }
     );

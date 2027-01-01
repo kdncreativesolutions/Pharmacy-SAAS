@@ -129,7 +129,7 @@ export function LandingPageClient() {
                     <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
                     <span className="ml-2 text-[11px] font-mono text-slate-500 truncate">
-                      medverify.in/shree-ganesh-medical
+                      dawaup.in/shree-ganesh-medical
                     </span>
                   </div>
 
@@ -451,7 +451,7 @@ export function LandingPageClient() {
                 <p className="text-slate-600 mt-1.5 text-xs leading-relaxed">
                   {isHi
                     ? "यह एक निजी सॉफ्टवेयर सेवा है, FSDA द्वारा संचालित या प्रमाणित नहीं।"
-                    : "MedVerify UP is a private software platform. It is not run, approved, or certified by the UP FSDA."}
+                    : "DawaUP is a private software platform. It is not run, approved, or certified by the UP FSDA."}
                 </p>
               </div>
               <div className="bg-white rounded-2xl border border-amber-200 p-4 shadow-sm">
@@ -844,17 +844,17 @@ export function LandingPageClient() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 pb-10 border-b border-white/15">
             {/* Brand Column */}
             <div className="lg:col-span-4 space-y-3">
-              <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center shadow-lg">
-                  <ShieldCheck className="w-5 h-5" />
+              <div className="inline-flex flex-col items-start gap-1.5">
+                <div className="bg-white rounded-xl px-3 py-2 shadow-md inline-flex items-center">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/images/dawaup-logo-white.png"
+                    alt="DawaUP"
+                    className="h-8 w-auto object-contain"
+                  />
                 </div>
-                <div>
-                  <div className="font-extrabold text-white text-lg leading-tight">
-                    MedVerify <span className="text-emerald-400">UP</span>
-                  </div>
-                  <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
-                    {isHi ? "FSDA फार्मेसी वेबसाइट" : "By KDN Creative Solutions"}
-                  </div>
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
+                  {isHi ? "FSDA फार्मेसी वेबसाइट" : "By KDN Creative Solutions"}
                 </div>
               </div>
               <p className="text-xs text-slate-300 leading-relaxed max-w-xs">
@@ -994,8 +994,8 @@ export function LandingPageClient() {
           <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
             <p className="text-[11px] text-slate-400 max-w-2xl leading-relaxed">
               {isHi
-                ? "अस्वीकरण: MedVerify UP एक निजी सेवा है। यह FSDA या किसी सरकारी विभाग द्वारा संचालित या प्रमाणित नहीं है।"
-                : "Disclaimer: MedVerify UP is a private service. It is not operated, approved, or certified by the Food Safety and Drug Administration (FSDA) or any government authority."}
+                ? "अस्वीकरण: DawaUP एक निजी सेवा है। यह FSDA या किसी सरकारी विभाग द्वारा संचालित या प्रमाणित नहीं है।"
+                : "Disclaimer: DawaUP is a private service. It is not operated, approved, or certified by the Food Safety and Drug Administration (FSDA) or any government authority."}
             </p>
             <p className="text-[11px] text-slate-400 font-semibold shrink-0">
               © {new Date().getFullYear()} KDN Creative Solutions. All rights reserved.

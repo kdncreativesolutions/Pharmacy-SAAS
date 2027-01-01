@@ -22,7 +22,7 @@ export async function generateMetadata({
   const { slug } = await params;
   const shop = await getCachedShop(slug);
   if (!shop) {
-    return { title: "Pharmacy Not Found — MedVerify UP" };
+    return { title: "Pharmacy Not Found — DawaUP" };
   }
   const status = getShopDisplayStatus(shop);
   if (status === "paused") {

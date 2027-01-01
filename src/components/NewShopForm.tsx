@@ -41,6 +41,7 @@ export function NewShopForm({ backend, pendingLeadsCount }: NewShopFormProps) {
     template: "emerald" as ShopTemplate,
     plan_tier: "starter" as PlanTier,
     phone: "",
+    email: "",
     form_20: "",
     form_21: "",
     owner_name: "",
@@ -182,6 +183,10 @@ export function NewShopForm({ backend, pendingLeadsCount }: NewShopFormProps) {
               <div>
                 <label className="block text-xs font-bold text-slate-600 mb-1">Phone / WhatsApp Number *</label>
                 <input type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+91 98390 12345" className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Client Email (optional)</label>
+                <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="owner@gmail.com" className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-600 mb-1">Store Timings</label>

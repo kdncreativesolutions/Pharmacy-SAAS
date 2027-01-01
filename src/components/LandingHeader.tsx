@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Menu, MessageCircle, ShieldCheck, X } from "lucide-react";
+import { Menu, MessageCircle, X } from "lucide-react";
 import { buildAgencyWhatsAppUrl } from "@/lib/defaults";
 import type { Lang } from "@/lib/types";
 
@@ -29,18 +29,13 @@ export function LandingHeader({ lang, onChangeLang }: LandingHeaderProps) {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="h-16 flex items-center justify-between gap-3">
           {/* Brand */}
-          <Link href="/" className="flex items-center gap-2.5 group shrink-0">
-            <div className="w-9 h-9 rounded-xl bg-emerald-700 text-white flex items-center justify-center shadow-sm group-hover:bg-emerald-800 transition">
-              <ShieldCheck className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="font-extrabold text-[#0A2240] leading-tight text-base tracking-tight">
-                MedVerify <span className="text-emerald-700">UP</span>
-              </div>
-              <div className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">
-                {isHi ? "FSDA फार्मेसी वेबसाइट" : "FSDA Compliance Websites"}
-              </div>
-            </div>
+          <Link href="/" className="flex items-center gap-2 shrink-0">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/dawaup-logo.png"
+              alt="DawaUP"
+              className="h-9 sm:h-10 w-auto object-contain"
+            />
           </Link>
 
           {/* Desktop Nav */}

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{subject}}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f1f5f9;font-family:'Segoe UI',Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f1f5f9;padding:28px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background-color:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e2e8f0;box-shadow:0 4px 16px rgba(10,34,64,0.08);">
+          <!-- Header -->
+          <tr>
+            <td style="background:linear-gradient(135deg,#0A2240 0%,#047857 100%);padding:28px;color:#ffffff;text-align:center;">
+              <div style="display:inline-block;background-color:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.3);border-radius:999px;padding:5px 14px;font-size:11px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;color:#a7f3d0;margin-bottom:12px;">
+                ✓ Approved &amp; Live Online
+              </div>
+              <div style="font-size:24px;font-weight:800;line-height:1.25;">
+                Your Pharmacy Website is LIVE!
+              </div>
+              <div style="font-size:14px;color:#e2e8f0;margin-top:8px;">
+                {{store_name}} • Powered by <strong>DawaUP</strong>
+              </div>
+            </td>
+          </tr>
+
+          <!-- Body -->
+          <tr>
+            <td style="padding:26px 28px 20px;font-size:14px;line-height:1.6;color:#334155;">
+              <p style="margin:0 0 14px;">
+                Namaste <strong style="color:#0A2240;">{{owner_name}}</strong> ji,
+              </p>
+              <p style="margin:0 0 20px;">
+                Congratulations! Your UP FSDA public disclosure website for
+                <strong style="color:#0A2240;">{{store_name}}</strong> has been verified and published live.
+              </p>
+
+              <!-- Live Link Box -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#ecfdf5;border:2px solid #10b981;border-radius:12px;margin-bottom:18px;">
+                <tr>
+                  <td style="padding:18px 20px;text-align:center;">
+                    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:#047857;">
+                      Your Public Website Link
+                    </div>
+                    <div style="font-size:16px;font-weight:800;color:#0A2240;margin:6px 0 14px;word-break:break-all;">
+                      {{live_url}}
+                    </div>
+                    <a href="{{live_url}}" style="display:inline-block;background-color:#047857;color:#ffffff;text-decoration:none;font-size:14px;font-weight:800;padding:12px 26px;border-radius:10px;">
+                      Open My Website →
+                    </a>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Summary Details -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;font-size:13px;margin-bottom:18px;">
+                <tr>
+                  <td style="padding:9px 8px;border-bottom:1px solid #e2e8f0;color:#64748b;font-weight:600;width:36%;">Active Plan</td>
+                  <td style="padding:9px 8px;border-bottom:1px solid #e2e8f0;color:#0f172a;font-weight:700;">{{plan_name}}</td>
+                </tr>
+                <tr>
+                  <td style="padding:9px 8px;border-bottom:1px solid #e2e8f0;color:#64748b;font-weight:600;">Drug Licence</td>
+                  <td style="padding:9px 8px;border-bottom:1px solid #e2e8f0;color:#0f172a;font-family:Consolas,monospace;font-weight:700;">{{form_20}} / {{form_21}}</td>
+                </tr>
+              </table>
+
+              <!-- Portal / Support Note -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:18px;">
+                <tr>
+                  <td style="padding:14px 16px;font-size:12.5px;color:#334155;">
+                    <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:#0A2240;margin-bottom:4px;">
+                      Stock Update &amp; Owner Access
+                    </div>
+                    {{portal_section}}
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Hindi Note -->
+              <div style="background-color:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:12px 14px;font-size:12.5px;color:#166534;line-height:1.6;">
+                बधाई हो! आपकी फार्मेसी वेबसाइट <strong>{{store_name}}</strong> अब लाइव है। कृपया अपने बिलिंग काउंटर पर Counter QR कोड प्रिंट करके लगाएँ।
+              </div>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="background-color:#0A2240;padding:20px 28px;text-align:center;color:#cbd5e1;font-size:12px;">
+              <div style="font-weight:800;color:#ffffff;font-size:14px;margin-bottom:4px;">
+                Team Dawa<span style="color:#34d399;">UP</span>
+              </div>
+              <div>
+                Email: <a href="mailto:{{support_email}}" style="color:#6ee7b7;text-decoration:none;">{{support_email}}</a>
+                &nbsp;|&nbsp;
+                WhatsApp: <strong style="color:#ffffff;">{{support_phone}}</strong>
+              </div>
+              <div style="font-size:11px;color:#94a3b8;margin-top:6px;">
+                dawaup.in • KDN Creative Solutions
+              </div>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

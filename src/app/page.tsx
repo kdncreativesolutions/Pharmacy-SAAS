@@ -14,7 +14,7 @@ export default async function HomePage() {
     .split(":")[0]
     .toLowerCase();
   const rootDomain = (
-    process.env.NEXT_PUBLIC_ROOT_DOMAIN || "medverify.in"
+    process.env.NEXT_PUBLIC_ROOT_DOMAIN || "dawaup.in"
   ).toLowerCase();
   const isCustomHost =
     Boolean(host) &&

@@ -23,7 +23,7 @@ export function middleware(req: NextRequest) {
   }
 
   const host = (req.headers.get("host") || "").split(":")[0].toLowerCase();
-  const rootDomain = (process.env.NEXT_PUBLIC_ROOT_DOMAIN || "medverify.in").toLowerCase();
+  const rootDomain = (process.env.NEXT_PUBLIC_ROOT_DOMAIN || "dawaup.in").toLowerCase();
 
   if (
     host &&

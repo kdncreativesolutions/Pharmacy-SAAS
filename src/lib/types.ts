@@ -49,6 +49,7 @@ export interface Shop {
   owner_name: string;
   address: string;
   phone: string;
+  email?: string;
   timings: string;
   pharmacist_name: string;
   pharmacist_qual: string;
@@ -85,6 +86,7 @@ export interface OnboardingRequest {
   template: ShopTemplate;
   plan_tier: PlanTier;
   phone: string;
+  email?: string;
   form_20: string;
   form_21: string;
   owner_name: string;

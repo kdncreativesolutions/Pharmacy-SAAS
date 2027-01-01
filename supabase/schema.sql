@@ -1,5 +1,5 @@
 -- ============================================================================
--- MedVerify UP — Supabase (PostgreSQL) Production Schema
+-- DawaUP — Supabase (PostgreSQL) Production Schema
 -- Run this script once in your Supabase SQL Editor.
 -- Covers: Multi-tenant shops, high-SKU medicines, audit logs, onboarding leads,
 --         fast mobile search indexes, RLS policies, and photo storage bucket.
@@ -27,6 +27,7 @@ create table if not exists public.shops (
   owner_name          text not null,
   address             text not null,
   phone               text not null,
+  email               text not null default '',
   timings             text not null default '9:00 AM – 10:00 PM',
   pharmacist_name     text not null,
   pharmacist_qual     text not null default 'B.Pharm',
@@ -93,6 +94,7 @@ create table if not exists public.onboarding_requests (
   template          text not null default 'emerald' check (template in ('emerald', 'navy', 'teal', 'saffron', 'indigo', 'minimal')),
   plan_tier         text not null default 'autosync' check (plan_tier in ('budget', 'starter', 'autosync', 'enterprise')),
   phone             text not null,
+  email             text not null default '',
   form_20           text not null,
   form_21           text not null,
   owner_name        text not null,

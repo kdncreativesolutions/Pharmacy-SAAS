@@ -141,6 +141,7 @@ export function AdminShopDetailClient({
     plan_tier: initialShop.plan_tier as PlanTier,
     custom_domain: initialShop.custom_domain || "",
     phone: initialShop.phone,
+    email: initialShop.email || "",
     form_20: initialShop.form_20,
     form_21: initialShop.form_21,
     owner_name: initialShop.owner_name,
@@ -988,6 +989,10 @@ export function AdminShopDetailClient({
                 <div>
                   <label className="block text-xs font-bold text-slate-600 mb-1">Phone Number</label>
                   <input type="text" value={ed.phone} onChange={(e) => setEd({ ...ed, phone: e.target.value })} className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Client Email (for approval email)</label>
+                  <input type="email" value={ed.email} onChange={(e) => setEd({ ...ed, email: e.target.value })} placeholder="owner@gmail.com" className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-600 mb-1">Timings</label>

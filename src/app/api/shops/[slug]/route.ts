@@ -19,6 +19,7 @@ const updateSchema = z.object({
   owner_name: z.string().min(2).max(120).optional(),
   address: z.string().min(4).max(300).optional(),
   phone: z.string().min(6).max(30).optional(),
+  email: z.string().trim().email().max(160).optional().or(z.literal("")),
   timings: z.string().max(100).optional(),
   pharmacist_name: z.string().min(2).max(120).optional(),
   pharmacist_qual: z.string().max(80).optional(),
