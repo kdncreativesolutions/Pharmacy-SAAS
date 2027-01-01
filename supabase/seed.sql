@@ -1,5 +1,5 @@
 -- ============================================================================
--- MedVerify UP — Optional Sample Seed Data for Supabase
+-- DawaUP — Optional Sample Seed Data for Supabase
 -- Run AFTER supabase/schema.sql in your Supabase SQL Editor.
 -- Default demo portal PINs are hashed in SHA-256 ("1234" = 03ac6742...)
 -- ============================================================================

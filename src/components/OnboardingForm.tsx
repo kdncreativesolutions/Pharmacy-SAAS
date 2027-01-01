@@ -43,6 +43,7 @@ export function OnboardingForm({ selectedPlan, planTrigger }: OnboardingFormProp
     shop_type: selectedPlan === "enterprise" ? "hospital" : "retail",
     plan_tier: selectedPlan || "starter",
     phone: "",
+    email: "",
     form_20: "",
     form_21: "",
     owner_name: "",
@@ -101,6 +102,9 @@ export function OnboardingForm({ selectedPlan, planTrigger }: OnboardingFormProp
           : phoneDigits;
     if (!/^[6-9]\d{9}$/.test(normalizedPhone)) {
       errs.phone = "Enter a valid 10-digit Indian mobile number (starts with 6–9).";
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+      errs.email = "Please enter a valid email address to receive your live website link.";
     }
     if (form.form_20.trim().length < 3) {
       errs.form_20 = "Please enter your Drug Licence Form 20 / 20B number.";
@@ -217,6 +221,7 @@ export function OnboardingForm({ selectedPlan, planTrigger }: OnboardingFormProp
       fd.append("template", "emerald"); // Themes are managed strictly in Master Admin Panel
       fd.append("plan_tier", form.plan_tier);
       fd.append("phone", form.phone.trim());
+      fd.append("email", form.email.trim().toLowerCase());
       fd.append("form_20", form.form_20.trim());
       fd.append("form_21", form.form_21.trim());
       fd.append("owner_name", form.owner_name.trim());
@@ -362,6 +367,24 @@ export function OnboardingForm({ selectedPlan, planTrigger }: OnboardingFormProp
             ) : (
               <p className="mt-1 text-[11px] text-slate-400">
                 10-digit Indian mobile number only (no spaces or +91).
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
+              Email Address (For Approval &amp; Live Link) *
+            </label>
+            <input
+              type="email"
+              value={form.email}
+              onChange={(e) => setField("email", e.target.value)}
+              placeholder="e.g. sharmamedical@gmail.com"
+              className={inputClass("email")}
+            />
+            {fieldErrors.email && (
+              <p className="mt-1 text-xs font-medium text-rose-600">
+                {fieldErrors.email}
               </p>
             )}
           </div>

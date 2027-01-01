@@ -186,7 +186,7 @@ export function AdminOverviewClient({
         >
           <div>
             <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-300 mb-1">
-              MedVerify UP SaaS
+              DawaUP SaaS
             </div>
             <h2 className="text-xl sm:text-2xl font-extrabold">
               {stats.total} Pharmacies Managed • {stats.live} Live Online

@@ -25,7 +25,7 @@ import type {
 // + in-memory cache on read-only serverless filesystems (e.g. Netlify/Vercel).
 // ============================================================================
 const LOCAL_DB_PATH = path.join(process.cwd(), "data", "local-db.json");
-const TMP_DB_PATH = path.join(os.tmpdir(), "medverify-local-db.json");
+const TMP_DB_PATH = path.join(os.tmpdir(), "dawaup-local-db.json");
 let memoryDbCache: LocalDatabase | null = null;
 
 interface LocalDatabase {
@@ -359,6 +359,22 @@ export async function getShopByCustomDomain(domain: string): Promise<PublicShop 
   return found ? toPublicShop(found) : null;
 }
 
+export async function getShopById(id: string): Promise<PublicShop | null> {
+  if (isSupabaseConfigured()) {
+    const sb = getSupabaseAdmin();
+    const { data, error } = await sb
+      .from("shops")
+      .select("*")
+      .eq("id", id)
+      .maybeSingle();
+    if (error || !data) return null;
+    return toPublicShop(data as Shop);
+  }
+  const db = await readLocalDb();
+  const found = db.shops.find((s) => s.id === id);
+  return found ? toPublicShop(found) : null;
+}
+
 export interface CreateShopInput {
   slug?: string;
   custom_domain?: string | null;
@@ -373,6 +389,7 @@ export interface CreateShopInput {
   owner_name: string;
   address: string;
   phone: string;
+  email?: string;
   timings?: string;
   pharmacist_name: string;
   pharmacist_qual?: string;
@@ -410,6 +427,7 @@ export async function createShop(input: CreateShopInput): Promise<PublicShop> {
     owner_name: input.owner_name.trim(),
     address: input.address.trim(),
     phone: input.phone.trim(),
+    email: (input.email || "").trim().toLowerCase(),
     timings: (
       input.timings ||
       (shopType === "hospital" ? "24 x 7 Pharmacy" : "9:00 AM – 10:00 PM")
@@ -433,11 +451,23 @@ export async function createShop(input: CreateShopInput): Promise<PublicShop> {
 
   if (isSupabaseConfigured()) {
     const sb = getSupabaseAdmin();
-    const { data, error } = await sb
+    let { data, error } = await sb
       .from("shops")
       .insert(shopRow)
       .select("*")
       .single();
+    // Graceful fallback if migrate_email.sql hasn't been executed yet in Supabase
+    if (error && error.message.toLowerCase().includes("email")) {
+      const { email: _omitEmail, ...withoutEmail } = shopRow;
+      void _omitEmail;
+      const retry = await sb
+        .from("shops")
+        .insert(withoutEmail)
+        .select("*")
+        .single();
+      data = retry.data;
+      error = retry.error;
+    }
     if (error) throw new Error(error.message);
     const created = data as Shop;
 
@@ -504,6 +534,7 @@ export interface UpdateShopInput {
   owner_name?: string;
   address?: string;
   phone?: string;
+  email?: string;
   timings?: string;
   pharmacist_name?: string;
   pharmacist_qual?: string;
@@ -532,12 +563,24 @@ export async function updateShop(
 
   if (isSupabaseConfigured()) {
     const sb = getSupabaseAdmin();
-    const { data, error } = await sb
+    let { data, error } = await sb
       .from("shops")
       .update(patch)
       .eq("slug", slug.trim().toLowerCase())
       .select("*")
       .maybeSingle();
+    if (error && error.message.toLowerCase().includes("email")) {
+      const { email: _omitEmail, ...withoutEmail } = patch;
+      void _omitEmail;
+      const retry = await sb
+        .from("shops")
+        .update(withoutEmail)
+        .eq("slug", slug.trim().toLowerCase())
+        .select("*")
+        .maybeSingle();
+      data = retry.data;
+      error = retry.error;
+    }
     if (error) throw new Error(error.message);
     if (!data) return null;
 
@@ -1190,6 +1233,7 @@ export interface SubmitOnboardingInput {
   template: ShopTemplate;
   plan_tier: PlanTier;
   phone: string;
+  email?: string;
   form_20: string;
   form_21: string;
   owner_name: string;
@@ -1212,6 +1256,7 @@ export async function submitOnboardingRequest(
     template: input.template,
     plan_tier: input.plan_tier,
     phone: input.phone,
+    email: input.email || "",
     form_20: input.form_20,
     form_21: input.form_21,
     owner_name: input.owner_name,
@@ -1232,6 +1277,7 @@ export async function submitOnboardingRequest(
     template: input.template,
     plan_tier: input.plan_tier,
     phone: input.phone.trim(),
+    email: (input.email || "").trim().toLowerCase(),
     form_20: input.form_20.trim(),
     form_21: input.form_21.trim(),
     owner_name: input.owner_name.trim(),
@@ -1247,11 +1293,23 @@ export async function submitOnboardingRequest(
 
   if (isSupabaseConfigured()) {
     const sb = getSupabaseAdmin();
-    const { data, error } = await sb
+    let { data, error } = await sb
       .from("onboarding_requests")
       .insert(reqRow)
       .select("*")
       .single();
+    // Graceful fallback if migrate_email.sql hasn't been executed yet in Supabase
+    if (error && error.message.toLowerCase().includes("email")) {
+      const { email: _omitEmail, ...withoutEmail } = reqRow;
+      void _omitEmail;
+      const retry = await sb
+        .from("onboarding_requests")
+        .insert(withoutEmail)
+        .select("*")
+        .single();
+      data = retry.data;
+      error = retry.error;
+    }
     if (error) throw new Error(error.message);
     return { request: data as OnboardingRequest, shop };
   }

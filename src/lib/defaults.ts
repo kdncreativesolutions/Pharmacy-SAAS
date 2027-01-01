@@ -188,7 +188,7 @@ export function getShopPublicUrl(
 }
 
 export function getSubdomainDisplayUrl(slug: string): string {
-  const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "medverify.in";
+  const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "dawaup.in";
   return `https://${slug}.${rootDomain}`;
 }
 

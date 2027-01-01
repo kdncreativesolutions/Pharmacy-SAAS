@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Eye, EyeOff, Loader2, Lock, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, Loader2, Lock } from "lucide-react";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -53,17 +53,15 @@ export default function AdminLoginPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#0A2240] via-slate-900 to-emerald-950 flex items-center justify-center p-4">
       <div className="max-w-md w-full bg-white rounded-3xl border border-slate-200 shadow-2xl p-7 sm:p-9">
-        <div className="flex items-center gap-3 mb-7">
-          <div className="w-11 h-11 rounded-2xl bg-emerald-700 text-white flex items-center justify-center shadow-sm">
-            <ShieldCheck className="w-6 h-6" />
-          </div>
-          <div>
-            <div className="font-extrabold text-[#0A2240] text-lg leading-tight">
-              MedVerify <span className="text-emerald-700">UP</span>
-            </div>
-            <div className="text-xs font-medium text-slate-500">
-              Master Admin Console
-            </div>
+        <div className="flex flex-col items-start gap-1.5 mb-7">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/images/dawaup-logo.png"
+            alt="DawaUP"
+            className="h-10 w-auto object-contain"
+          />
+          <div className="text-xs font-semibold text-slate-500 pl-0.5">
+            Master Admin Console
           </div>
         </div>
 

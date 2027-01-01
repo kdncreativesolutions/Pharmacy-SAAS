@@ -11,7 +11,6 @@ import {
   LogOut,
   Menu,
   PlusCircle,
-  ShieldCheck,
   Store,
   Users,
   X,
@@ -106,18 +105,18 @@ export function AdminShell({
     <div className="flex flex-col h-full bg-[#0A2240] text-white">
       {/* Brand */}
       <div className="px-5 h-16 flex items-center justify-between border-b border-white/10 shrink-0">
-        <Link href="/admin" className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-emerald-500 text-white flex items-center justify-center shadow">
-            <ShieldCheck className="w-5 h-5" />
+        <Link href="/admin" className="flex items-center gap-2.5 min-w-0">
+          <div className="bg-white rounded-lg px-2 py-1 shadow-sm shrink-0">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/dawaup-logo-white.png"
+              alt="DawaUP"
+              className="h-6 w-auto object-contain"
+            />
           </div>
-          <div>
-            <div className="font-extrabold text-sm leading-tight">
-              MedVerify <span className="text-emerald-400">UP</span>
-            </div>
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-              Admin Console
-            </div>
-          </div>
+          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-300 leading-tight">
+            Admin
+          </span>
         </Link>
         <button
           type="button"
