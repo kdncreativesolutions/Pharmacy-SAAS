@@ -1,7 +1,7 @@
 -- ============================================================================
 -- DawaUP — Optional Sample Seed Data for Supabase
 -- Run AFTER supabase/schema.sql in your Supabase SQL Editor.
--- Default demo portal PINs are hashed in SHA-256 ("1234" = 03ac6742...)
+-- Default demo portal PINs are hashed in SHA-256 ("123456" = 8d969eef...)
 -- ============================================================================
 
 with s1 as (
@@ -21,12 +21,12 @@ with s1 as (
     'UP32/21/2024/019483',
     'Ramesh Chandra Gupta',
     'Shop No. 14, Kapoorthala Crossing, Aliganj, Lucknow, Uttar Pradesh - 226024',
-    '+91 98390 45120',
+    '+91 9427180139',
     '8:30 AM – 10:30 PM (Open Daily)',
     'Anurag Mishra',
     'B.Pharm',
     'UPPC-74821',
-    '03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4'
+    '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92'
   )
   on conflict (slug) do nothing
   returning id
@@ -48,12 +48,12 @@ s2 as (
     'UP78/21/2025/008311',
     'Dr. Vivek Awasthi (Arogya Healthcare Pvt. Ltd.)',
     'Ground Floor, Arogya Multispeciality Hospital, Swaroop Nagar, Kanpur, UP - 208002',
-    '+91 94150 77219',
+    '+91 9427180139',
     '24 x 7 Emergency & IPD Pharmacy',
     'Priya Srivastava',
     'M.Pharm',
     'UPPC-91204',
-    '03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4'
+    '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92'
   )
   on conflict (slug) do nothing
   returning id

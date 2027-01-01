@@ -45,7 +45,7 @@ const onboardingSchema = z.object({
     .refine((v) => /^[6-9]\d{9}$/.test(v), {
       message: "Enter a valid 10-digit Indian mobile number starting with 6–9.",
     }),
-  email: z.string().trim().email("Enter a valid email address").max(160),
+  email: z.string().trim().max(160).optional().default(""),
   form_20: z.string().min(3, "Drug Licence Form 20 is required").max(80),
   form_21: z.string().min(3, "Drug Licence Form 21 is required").max(80),
   owner_name: z.string().min(2, "Licence holder name is required").max(120),
