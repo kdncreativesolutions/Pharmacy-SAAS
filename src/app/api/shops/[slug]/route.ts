@@ -25,7 +25,10 @@ const updateSchema = z.object({
   uppc_reg_no: z.string().min(2).max(60).optional(),
   pharmacist_photo_url: z.string().max(1000).optional(),
   pharmacist_consent: z.boolean().optional(),
-  portal_pin: z.string().min(4).max(10).optional(),
+  portal_pin: z
+    .string()
+    .regex(/^\d{6}$/, "Owner PIN must be exactly 6 digits")
+    .optional(),
   subscription_status: z.enum(["active", "grace", "suspended"]).optional(),
   renewal_date: z.string().optional(),
   is_published: z.boolean().optional(),

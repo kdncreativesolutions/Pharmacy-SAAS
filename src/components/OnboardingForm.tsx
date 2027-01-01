@@ -92,9 +92,15 @@ export function OnboardingForm({ selectedPlan, planTrigger }: OnboardingFormProp
     if (form.store_name.trim().length < 2) {
       errs.store_name = "Please enter your pharmacy / medical store name.";
     }
-    const phoneDigits = form.phone.replace(/\D/g, "");
-    if (phoneDigits.length < 10 || phoneDigits.length > 13) {
-      errs.phone = "Enter a valid 10-digit mobile / WhatsApp number.";
+    const phoneDigits = form.phone.replace(/[^0-9]/g, "");
+    const normalizedPhone =
+      phoneDigits.length === 12 && phoneDigits.startsWith("91")
+        ? phoneDigits.slice(2)
+        : phoneDigits.length === 11 && phoneDigits.startsWith("0")
+          ? phoneDigits.slice(1)
+          : phoneDigits;
+    if (!/^[6-9]\d{9}$/.test(normalizedPhone)) {
+      errs.phone = "Enter a valid 10-digit Indian mobile number (starts with 6–9).";
     }
     if (form.form_20.trim().length < 3) {
       errs.form_20 = "Please enter your Drug Licence Form 20 / 20B number.";
@@ -325,14 +331,37 @@ export function OnboardingForm({ selectedPlan, planTrigger }: OnboardingFormProp
             </label>
             <input
               type="tel"
+              inputMode="numeric"
+              maxLength={10}
               value={form.phone}
-              onChange={(e) => setField("phone", e.target.value)}
+              onKeyDown={(e) => {
+                const allowed = ["Backspace", "Delete", "Tab", "ArrowLeft", "ArrowRight", "Home", "End"];
+                if (!allowed.includes(e.key) && !e.ctrlKey && !e.metaKey && !/^[0-9]$/.test(e.key)) {
+                  e.preventDefault();
+                }
+              }}
+              onPaste={(e) => {
+                e.preventDefault();
+                let digits = e.clipboardData.getData("text").replace(/[^0-9]/g, "");
+                if (digits.length === 12 && digits.startsWith("91")) digits = digits.slice(2);
+                else if (digits.length === 11 && digits.startsWith("0")) digits = digits.slice(1);
+                setField("phone", digits.slice(0, 10));
+              }}
+              onChange={(e) => {
+                let digits = e.target.value.replace(/[^0-9]/g, "");
+                if (digits.length === 12 && digits.startsWith("91")) digits = digits.slice(2);
+                setField("phone", digits.slice(0, 10));
+              }}
               placeholder="e.g. 9839012345"
               className={inputClass("phone")}
             />
-            {fieldErrors.phone && (
+            {fieldErrors.phone ? (
               <p className="mt-1 text-xs font-medium text-rose-600">
                 {fieldErrors.phone}
+              </p>
+            ) : (
+              <p className="mt-1 text-[11px] text-slate-400">
+                10-digit Indian mobile number only (no spaces or +91).
               </p>
             )}
           </div>

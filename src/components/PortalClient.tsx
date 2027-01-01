@@ -73,6 +73,10 @@ export function PortalClient({
   async function handlePinSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
+    if (!/^\d{6}$/.test(pin.trim())) {
+      setError("Please enter a valid 6-digit numeric PIN.");
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch("/api/portal/verify", {
@@ -207,27 +211,69 @@ export function PortalClient({
             Store Owner Weekly Update
           </h1>
           <p className="text-xs text-slate-600 mt-1">
-            {shopName} • Enter your 4-digit store PIN to update stock
+            {shopName} • Enter your 6-digit store PIN to manage stock
             availability.
           </p>
 
           <form onSubmit={handlePinSubmit} className="mt-5 space-y-4">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                4-Digit PIN
+                6-Digit PIN (Numbers Only)
               </label>
               <div className="relative">
                 <KeyRound className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="password"
                   inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pattern="[0-9]{6}"
+                  maxLength={6}
                   required
                   value={pin}
-                  onChange={(e) => setPin(e.target.value)}
-                  placeholder="Enter your 4-digit PIN"
-                  className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 text-sm tracking-widest focus:ring-2 focus:ring-emerald-600 outline-none"
+                  onKeyDown={(e) => {
+                    const allowed = [
+                      "Backspace",
+                      "Delete",
+                      "Tab",
+                      "ArrowLeft",
+                      "ArrowRight",
+                      "Home",
+                      "End",
+                      "Enter",
+                    ];
+                    if (
+                      allowed.includes(e.key) ||
+                      e.ctrlKey ||
+                      e.metaKey
+                    ) {
+                      return;
+                    }
+                    if (!/^[0-9]$/.test(e.key)) {
+                      e.preventDefault();
+                      setError("Only digits (0–9) are allowed. No letters or symbols.");
+                    }
+                  }}
+                  onPaste={(e) => {
+                    const pasted = e.clipboardData.getData("text");
+                    if (/[^0-9]/.test(pasted)) {
+                      e.preventDefault();
+                      const cleaned = pasted.replace(/[^0-9]/g, "").slice(0, 6);
+                      setPin(cleaned);
+                      setError("Only digits (0–9) are allowed.");
+                    }
+                  }}
+                  onChange={(e) => {
+                    const digitsOnly = e.target.value.replace(/[^0-9]/g, "").slice(0, 6);
+                    setPin(digitsOnly);
+                    if (error) setError("");
+                  }}
+                  placeholder="000000"
+                  className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 text-sm tracking-[0.25em] font-mono focus:ring-2 focus:ring-emerald-600 outline-none"
                 />
               </div>
+              <p className="text-[11px] text-slate-500 mt-1">
+                Only a 6-digit numeric PIN is accepted.
+              </p>
             </div>
             {error && (
               <div className="text-xs font-semibold text-rose-600">{error}</div>
@@ -238,8 +284,21 @@ export function PortalClient({
               className="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm shadow transition flex items-center justify-center gap-2"
             >
               {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-              Unlock Weekly Stock Panel
+              Unlock Pharmacy Portal
             </button>
+
+            <div className="text-center pt-1">
+              <a
+                href={buildAgencyWhatsAppUrl(
+                  `Namaste! I forgot the 6-digit Owner Portal PIN for *${shopName}* (/${slug}). Please reset my PIN.`
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs font-semibold text-emerald-700 hover:underline"
+              >
+                Forgot PIN? Contact Admin
+              </a>
+            </div>
           </form>
 
           <Link

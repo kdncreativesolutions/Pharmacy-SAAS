@@ -199,7 +199,7 @@ export function buildWhatsAppDeliveryMessage(
 ): string {
   const updated = formatIndianDate(shop.stock_last_updated);
   const portalBlock = portalUrl
-    ? `\n\n🔐 Weekly Stock Update Link: ${portalUrl}\n(Use your assigned 4-digit PIN)`
+    ? `\n\n🔐 Weekly Stock Update Link: ${portalUrl}\n(Use your assigned 6-digit PIN)`
     : "";
   return `Namaste ${shop.owner_name} ji,
 

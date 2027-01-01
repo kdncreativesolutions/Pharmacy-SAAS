@@ -24,7 +24,10 @@ const createShopSchema = z.object({
   pharmacist_name: z.string().min(2).max(120),
   pharmacist_qual: z.string().max(80).optional(),
   uppc_reg_no: z.string().min(2).max(60),
-  portal_pin: z.string().min(4).max(10).optional(),
+  portal_pin: z
+    .string()
+    .regex(/^\d{6}$/, "Owner PIN must be exactly 6 digits")
+    .optional(),
   renewal_date: z.string().optional(),
   subscription_status: z.enum(["active", "grace", "suspended"]).optional(),
   seed_medicines: z.boolean().optional(),

@@ -166,6 +166,8 @@ export function AdminShopsListClient({
       pendingLeadsCount={pendingLeadsCount}
       pageTitle="Manage Shops"
       pageSubtitle={`${filtered.length} of ${shops.length} pharmacies shown`}
+      backHref="/admin"
+      backLabel="Back"
       headerActions={
         <Link
           href="/admin/new"

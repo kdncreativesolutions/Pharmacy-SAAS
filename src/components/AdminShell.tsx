@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  ArrowLeft,
   Clock,
   Database,
   LayoutDashboard,
@@ -22,6 +23,8 @@ interface AdminShellProps {
   pendingLeadsCount?: number;
   pageTitle: string;
   pageSubtitle?: string;
+  backHref?: string;
+  backLabel?: string;
   headerActions?: React.ReactNode;
 }
 
@@ -31,6 +34,8 @@ export function AdminShell({
   pendingLeadsCount = 0,
   pageTitle,
   pageSubtitle,
+  backHref,
+  backLabel = "Back",
   headerActions,
 }: AdminShellProps) {
   const pathname = usePathname();
@@ -224,6 +229,16 @@ export function AdminShell({
               >
                 <Menu className="w-5 h-5" />
               </button>
+              {backHref && (
+                <Link
+                  href={backHref}
+                  prefetch={false}
+                  className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold transition"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">{backLabel}</span>
+                </Link>
+              )}
               <div className="min-w-0">
                 <h1 className="text-base sm:text-lg font-extrabold text-[#0A2240] truncate leading-tight">
                   {pageTitle}
