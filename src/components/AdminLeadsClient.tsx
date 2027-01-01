@@ -83,6 +83,8 @@ export function AdminLeadsClient({
       pendingLeadsCount={pendingCount}
       pageTitle="Onboarding Leads"
       pageSubtitle="Approve submissions to publish pharmacy websites live"
+      backHref="/admin"
+      backLabel="Back"
     >
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">

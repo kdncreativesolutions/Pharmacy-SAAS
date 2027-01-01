@@ -49,7 +49,7 @@ function createInitialSeed(): LocalDatabase {
   const ts = nowIso();
   const shop1Id = "11111111-1111-4111-8111-111111111101";
   const shop2Id = "22222222-2222-4222-8222-222222222202";
-  const demoPinHash = hashPin("1234");
+  const demoPinHash = hashPin("123456");
 
   const shops: Shop[] = [
     {
@@ -390,7 +390,10 @@ export interface CreateShopInput {
 export async function createShop(input: CreateShopInput): Promise<PublicShop> {
   const slug = await ensureUniqueSlug(input.slug || input.name);
   const ts = nowIso();
-  const pinHash = input.portal_pin ? hashPin(input.portal_pin) : hashPin("1234");
+  const pinHash =
+    input.portal_pin && /^\d{6}$/.test(input.portal_pin.trim())
+      ? hashPin(input.portal_pin.trim())
+      : hashPin("123456");
   const shopType: ShopType = input.shop_type || "retail";
 
   const shopRow: Omit<Shop, "id"> = {
@@ -523,7 +526,7 @@ export async function updateShop(
     ...rest,
     updated_at: nowIso(),
   };
-  if (portal_pin && portal_pin.trim().length >= 4) {
+  if (portal_pin && /^\d{6}$/.test(portal_pin.trim())) {
     patch.portal_pin_hash = hashPin(portal_pin.trim());
   }
 

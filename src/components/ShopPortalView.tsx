@@ -1,9 +1,11 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import Link from "next/link";
 import {
   Clock,
   FileText,
+  Lock,
   MapPin,
   Phone,
   Pill,
@@ -146,6 +148,17 @@ export function ShopPortalView({
                   हिन्दी
                 </button>
               </div>
+            )}
+
+            {features.excelUpload && (
+              <Link
+                href={`/portal/${shop.slug}`}
+                className="px-2.5 sm:px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm transition"
+                title="Pharmacy Owner Login"
+              >
+                <Lock className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Owner Login</span>
+              </Link>
             )}
 
             <button

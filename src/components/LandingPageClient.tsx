@@ -516,7 +516,7 @@ export function LandingPageClient() {
                     </li>
                     <li className="flex items-start gap-2.5">
                       <span className="text-emerald-600 font-bold">✓</span>{" "}
-                      {isHi ? "PIN पोर्टल + 1-क्लिक साप्ताहिक पुष्टि" : "PIN portal + 1-click weekly stock confirm"}
+                      {isHi ? "हर रविवार व्हाट्सएप अनुपालन रिमाइंडर" : "Weekly WhatsApp compliance reminder"}
                     </li>
                     <li className="flex items-start gap-2.5">
                       <span className="text-emerald-600 font-bold">✓</span>{" "}
@@ -656,6 +656,122 @@ export function LandingPageClient() {
                 >
                   {isHi ? "Hospital Enterprise चुनें" : "Choose Hospital Enterprise"}
                 </button>
+              </div>
+            </div>
+
+            {/* Package-Wise Feature Comparison Table */}
+            <div className="mt-10 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="px-5 sm:px-6 py-4 bg-slate-50 border-b border-slate-200">
+                <h3 className="text-base font-extrabold text-[#0A2240]">
+                  {isHi ? "प्लान के अनुसार फीचर्स की तुलना" : "Compare Plan Features"}
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {isHi
+                    ? "देखें कि हर पैकेज में कौन-कौन सी सुविधाएँ मिलती हैं।"
+                    : "Exact features included in each annual package."}
+                </p>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50/70 text-[#0A2240]">
+                      <th className="py-3.5 px-4 sm:px-5 font-extrabold min-w-[180px]">
+                        {isHi ? "सुविधा / फीचर" : "Feature"}
+                      </th>
+                      <th className="py-3.5 px-4 font-extrabold min-w-[165px]">
+                        Retail Starter
+                        <span className="block text-[11px] font-semibold text-slate-500">
+                          ₹2,999 / yr
+                        </span>
+                      </th>
+                      <th className="py-3.5 px-4 font-extrabold min-w-[175px] bg-emerald-50/70 text-emerald-900">
+                        Retail Auto-Sync
+                        <span className="block text-[11px] font-semibold text-emerald-700">
+                          ₹5,999 / yr
+                        </span>
+                      </th>
+                      <th className="py-3.5 px-4 font-extrabold min-w-[185px]">
+                        Hospital Enterprise
+                        <span className="block text-[11px] font-semibold text-slate-500">
+                          ₹14,999 / yr
+                        </span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-slate-700">
+                    {(
+                      [
+                        [
+                          isHi ? "हिन्दी / इंग्लिश टॉगल" : "Hindi / English Toggle",
+                          isHi ? "बंद (केवल इंग्लिश)" : "Hidden (English only)",
+                          isHi ? "✓ चालू" : "✓ Enabled",
+                          isHi ? "✓ चालू" : "✓ Enabled",
+                        ],
+                        [
+                          isHi ? "दवा सूची के कॉलम" : "Medicine Table Columns",
+                          "Brand, Salt, MRP, Status",
+                          "Brand, Salt, MRP, Status",
+                          isHi
+                            ? "✓ पूर्ण: Brand, Salt, Mfg, PTR, PTC, MRP, Status"
+                            : "✓ Full: Brand, Salt, Mfg, PTR, PTC, MRP, Status",
+                        ],
+                        [
+                          isHi ? "ओनर लॉगिन पोर्टल (6-डिजिट PIN)" : "Owner Login Portal (6-Digit PIN)",
+                          isHi ? "लॉक (अपग्रेड बैनर)" : "Locked (Upgrade to Auto-Sync)",
+                          isHi ? "✓ चालू" : "✓ Enabled",
+                          isHi ? "✓ चालू" : "✓ Enabled",
+                        ],
+                        [
+                          isHi ? "Excel / CSV स्टॉक अपलोड" : "Excel / CSV Stock Upload",
+                          isHi ? "लॉक (अपग्रेड विकल्प)" : "Locked (Upgrade option)",
+                          isHi
+                            ? "✓ अनलॉक (Marg / Vyapar / Tally • 3 मोड)"
+                            : "✓ Unlocked (Marg / Vyapar / Tally • 3 modes)",
+                          isHi
+                            ? "✓ अनलॉक (Marg / Vyapar / Tally • 3 मोड)"
+                            : "✓ Unlocked (Marg / Vyapar / Tally • 3 modes)",
+                        ],
+                        [
+                          isHi ? "डोमेन व SSL" : "Domain & SSL",
+                          isHi ? "सबडोमेन / पाथ + SSL" : "Branded subdomain/path + SSL",
+                          isHi ? "✓ अपना .in डोमेन + SSL" : "✓ Dedicated .in domain + SSL",
+                          isHi ? "✓ अपना .in डोमेन + हाई-स्पीड SSL" : "✓ Dedicated .in domain + high-speed SSL",
+                        ],
+                        [
+                          isHi ? "ऑडिट लॉग्स (CSV)" : "Compliance Audit Logs",
+                          "—",
+                          isHi ? "स्टैंडर्ड टाइमस्टैम्प" : "Auto update timestamp",
+                          isHi ? "✓ ऑडिट-रेडी CSV एक्सपोर्ट" : "✓ Audit-ready CSV export",
+                        ],
+                        [
+                          isHi ? "काउंटर QR किट" : "Counter QR Kit",
+                          isHi ? "प्रिंटेबल PDF (A4 + स्टीकर)" : "Printable PDF (A4 + sticker)",
+                          isHi ? "1 एक्रिलिक स्टैंडी + PDF किट" : "1 printed acrylic standee + PDF kit",
+                          isHi ? "मल्टी-काउंटर किट (OPD, IPD, इमरजेंसी)" : "Multi-counter kit (OPD, IPD, Emergency)",
+                        ],
+                        [
+                          isHi ? "लाइव होने का समय" : "Go-Live Turnaround",
+                          isHi ? "उसी दिन (4 घंटे के अंदर)" : "Same day (under 4 hrs)",
+                          isHi ? "24 घंटे में" : "Within 24 hrs",
+                          isHi ? "48–72 घंटे में" : "48–72 hrs",
+                        ],
+                      ] as const
+                    ).map(([feature, t1, t2, t3]) => (
+                      <tr key={feature} className="hover:bg-slate-50/70">
+                        <td className="py-3 px-4 sm:px-5 font-semibold text-slate-900">
+                          {feature}
+                        </td>
+                        <td className="py-3 px-4 text-xs text-slate-600">{t1}</td>
+                        <td className="py-3 px-4 text-xs font-semibold text-emerald-900 bg-emerald-50/40">
+                          {t2}
+                        </td>
+                        <td className="py-3 px-4 text-xs font-semibold text-slate-800">
+                          {t3}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </div>
           </div>

@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
-  ArrowLeft,
   Check,
   Download,
   FileSpreadsheet,
@@ -51,7 +50,7 @@ export function NewShopForm({ backend, pendingLeadsCount }: NewShopFormProps) {
     address: "",
     timings: "9:00 AM – 10:00 PM",
     renewal_date: dateFromTodayMonths(12),
-    portal_pin: "1234",
+    portal_pin: "123456",
   });
   const [stockFile, setStockFile] = useState<File | null>(null);
   const [error, setError] = useState("");
@@ -123,15 +122,8 @@ export function NewShopForm({ backend, pendingLeadsCount }: NewShopFormProps) {
       pendingLeadsCount={pendingLeadsCount}
       pageTitle="Add New Pharmacy"
       pageSubtitle="Create a live pharmacy portal with zero default fake medicines"
-      headerActions={
-        <Link
-          href="/admin/shops"
-          className="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          Back to Shops
-        </Link>
-      }
+      backHref="/admin/shops"
+      backLabel="Back"
     >
       <form
         onSubmit={handleSubmit}
@@ -196,8 +188,27 @@ export function NewShopForm({ backend, pendingLeadsCount }: NewShopFormProps) {
                 <input type="text" value={form.timings} onChange={(e) => setForm({ ...form, timings: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">Owner Portal PIN (4 digits)</label>
-                <input type="text" value={form.portal_pin} onChange={(e) => setForm({ ...form, portal_pin: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono" />
+                <label className="block text-xs font-bold text-slate-600 mb-1">Owner Portal PIN (6 digits)</label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={form.portal_pin}
+                  onKeyDown={(e) => {
+                    const allowed = ["Backspace", "Delete", "Tab", "ArrowLeft", "ArrowRight", "Home", "End"];
+                    if (!allowed.includes(e.key) && !e.ctrlKey && !e.metaKey && !/^[0-9]$/.test(e.key)) {
+                      e.preventDefault();
+                    }
+                  }}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      portal_pin: e.target.value.replace(/[^0-9]/g, "").slice(0, 6),
+                    })
+                  }
+                  placeholder="6-digit PIN"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono tracking-widest"
+                />
               </div>
               <div className="sm:col-span-2">
                 <label className="block text-xs font-bold text-slate-600 mb-1">Full Licensed Premises Address *</label>

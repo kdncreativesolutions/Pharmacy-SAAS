@@ -33,7 +33,17 @@ const onboardingSchema = z.object({
   plan_tier: z
     .enum(["budget", "starter", "autosync", "enterprise"])
     .default("autosync"),
-  phone: z.string().min(10, "Enter a valid 10-digit mobile number").max(25),
+  phone: z
+    .string()
+    .transform((v) => {
+      const digits = v.replace(/[^0-9]/g, "");
+      if (digits.length === 12 && digits.startsWith("91")) return digits.slice(2);
+      if (digits.length === 11 && digits.startsWith("0")) return digits.slice(1);
+      return digits;
+    })
+    .refine((v) => /^[6-9]\d{9}$/.test(v), {
+      message: "Enter a valid 10-digit Indian mobile number starting with 6–9.",
+    }),
   form_20: z.string().min(3, "Drug Licence Form 20 is required").max(80),
   form_21: z.string().min(3, "Drug Licence Form 21 is required").max(80),
   owner_name: z.string().min(2, "Licence holder name is required").max(120),

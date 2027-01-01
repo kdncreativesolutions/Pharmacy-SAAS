@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
-  ArrowLeft,
   Check,
   CheckCircle2,
   Copy,
@@ -223,7 +222,13 @@ export function AdminShopDetailClient({
         ...source,
         custom_domain: source.custom_domain.trim() || null,
       };
-      if (!source.portal_pin.trim()) delete payload.portal_pin;
+      if (!source.portal_pin.trim()) {
+        delete payload.portal_pin;
+      } else if (!/^\d{6}$/.test(source.portal_pin.trim())) {
+        showToast("Owner PIN must be exactly 6 numeric digits.", "err");
+        setSaving(false);
+        return;
+      }
 
       const res = await adminFetch(`/api/shops/${shop.slug}`, {
         method: "PATCH",
@@ -495,15 +500,8 @@ export function AdminShopDetailClient({
       pendingLeadsCount={pendingLeadsCount}
       pageTitle={shop.name}
       pageSubtitle={`/${shop.slug} • ${theme.name}`}
-      headerActions={
-        <Link
-          href="/admin/shops"
-          className="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          All Shops
-        </Link>
-      }
+      backHref="/admin/shops"
+      backLabel="All Shops"
     >
       <div className="space-y-5">
         {/* Single Shop Action Card & Sub-Tabs */}
@@ -697,24 +695,49 @@ export function AdminShopDetailClient({
                   {subdomainUrl}
                 </div>
               </div>
-              <div className="p-3.5 rounded-xl bg-sky-50/70 border border-sky-200 flex items-center justify-between gap-2">
+              <div
+                className={`p-3.5 rounded-xl border flex items-center justify-between gap-2 ${
+                  features.excelUpload
+                    ? "bg-sky-50/70 border-sky-200"
+                    : "bg-amber-50 border-amber-200"
+                }`}
+              >
                 <div className="min-w-0">
-                  <div className="text-[10px] font-bold uppercase text-sky-800">
-                    Pharmacy Owner Login (Self-Service Excel Upload)
+                  <div
+                    className={`text-[10px] font-bold uppercase ${
+                      features.excelUpload ? "text-sky-800" : "text-amber-900"
+                    }`}
+                  >
+                    Pharmacy Owner Login{" "}
+                    {features.excelUpload
+                      ? "(Self-Service Excel Upload)"
+                      : "(Locked on Retail Starter)"}
                   </div>
-                  <div className="text-xs font-mono text-sky-900 truncate mt-0.5">
+                  <div
+                    className={`text-xs font-mono truncate mt-0.5 ${
+                      features.excelUpload ? "text-sky-900" : "text-amber-900"
+                    }`}
+                  >
                     {resolvedOrigin}/portal/{shop.slug}
                   </div>
-                  <div className="text-[10px] text-sky-700 mt-0.5">
-                    Share this private link + 4-digit PIN with wholesale/daily stock shops (default PIN: 1234, reset in Store Details tab).
+                  <div
+                    className={`text-[10px] mt-0.5 ${
+                      features.excelUpload ? "text-sky-700" : "text-amber-800"
+                    }`}
+                  >
+                    {features.excelUpload
+                      ? "Share this private link + 6-digit PIN (default: 123456, reset in Store Details tab)."
+                      : "Upgrade to Retail Auto-Sync or Hospital Enterprise to unlock Owner Login."}
                   </div>
                 </div>
                 <Link
                   href={`/portal/${shop.slug}`}
                   target="_blank"
-                  className="shrink-0 text-xs font-bold text-sky-800 hover:underline"
+                  className={`shrink-0 text-xs font-bold hover:underline ${
+                    features.excelUpload ? "text-sky-800" : "text-amber-900"
+                  }`}
                 >
-                  Open →
+                  {features.excelUpload ? "Open →" : "Preview Banner →"}
                 </Link>
               </div>
 
@@ -996,8 +1019,27 @@ export function AdminShopDetailClient({
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-600 mb-1">Reset Owner PIN (optional)</label>
-                  <input type="text" value={ed.portal_pin} onChange={(e) => setEd({ ...ed, portal_pin: e.target.value })} placeholder="Leave blank to keep existing" className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Reset Owner 6-Digit PIN (optional)</label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={ed.portal_pin}
+                    onKeyDown={(e) => {
+                      const allowed = ["Backspace", "Delete", "Tab", "ArrowLeft", "ArrowRight", "Home", "End"];
+                      if (!allowed.includes(e.key) && !e.ctrlKey && !e.metaKey && !/^[0-9]$/.test(e.key)) {
+                        e.preventDefault();
+                      }
+                    }}
+                    onChange={(e) =>
+                      setEd({
+                        ...ed,
+                        portal_pin: e.target.value.replace(/[^0-9]/g, "").slice(0, 6),
+                      })
+                    }
+                    placeholder="Leave blank to keep existing (6 digits)"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-mono tracking-widest"
+                  />
                 </div>
                 <div className="flex items-end">
                   <label className="inline-flex items-start gap-2 text-xs font-bold text-slate-700 cursor-pointer pb-1.5">
