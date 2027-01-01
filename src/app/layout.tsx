@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import DisableInspect from "@/components/DisableInspect";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -34,6 +35,7 @@ export default function RootLayout({
         />
       </head>
       <body className="bg-slate-50 text-slate-900 antialiased min-h-screen flex flex-col">
+        <DisableInspect />
         {children}
       </body>
     </html>

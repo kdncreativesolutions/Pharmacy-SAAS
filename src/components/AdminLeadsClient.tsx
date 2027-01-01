@@ -57,7 +57,9 @@ export function AdminLeadsClient({
         ? data.emailSent
           ? `"${storeName}" approved LIVE & email sent to client!`
           : data.emailSkipped
-            ? `"${storeName}" approved LIVE! (Email skipped: ${data.emailError || "configure EmailJS"})`
+            ? data.emailError
+              ? `"${storeName}" approved LIVE! (Email skipped: ${data.emailError})`
+              : `"${storeName}" approved LIVE!`
             : `"${storeName}" approved LIVE! (Email failed to send)`
         : `"${storeName}" archived & unpublished.`
     );

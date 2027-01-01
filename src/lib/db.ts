@@ -67,7 +67,7 @@ function createInitialSeed(): LocalDatabase {
       owner_name: "Ramesh Chandra Gupta",
       address:
         "Shop No. 14, Kapoorthala Crossing, Aliganj, Lucknow, Uttar Pradesh - 226024",
-      phone: "+91 98390 45120",
+      phone: "+91 9427180139",
       timings: "8:30 AM – 10:30 PM (Open Daily)",
       pharmacist_name: "Anurag Mishra",
       pharmacist_qual: "B.Pharm",
@@ -97,7 +97,7 @@ function createInitialSeed(): LocalDatabase {
       owner_name: "Dr. Vivek Awasthi (Arogya Healthcare Pvt. Ltd.)",
       address:
         "Ground Floor, Arogya Multispeciality Hospital, Swaroop Nagar, Kanpur, UP - 208002",
-      phone: "+91 94150 77219",
+      phone: "+91 9427180139",
       timings: "24 x 7 Emergency & IPD Pharmacy",
       pharmacist_name: "Priya Srivastava",
       pharmacist_qual: "M.Pharm",
