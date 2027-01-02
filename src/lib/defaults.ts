@@ -124,6 +124,16 @@ export function getDefaultMedicines(): SeedMedicine[] {
 }
 
 export const RESERVED_SLUGS = new Set([
+  "www",
+  "mail",
+  "app",
+  "dashboard",
+  "support",
+  "cdn",
+  "static",
+  "blog",
+  "help",
+  "status",
   "admin",
   "api",
   "portal",
@@ -141,11 +151,10 @@ export function slugify(text: string): string {
   const base = (text || "pharmacy")
     .toLowerCase()
     .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
+    .replace(/[^a-z0-9]+/g, "")
     .slice(0, 40);
   if (!base || RESERVED_SLUGS.has(base)) {
-    return `${base || "pharmacy"}-store`;
+    return `${base || "pharmacy"}store`;
   }
   return base;
 }
@@ -179,16 +188,30 @@ export function getShopPublicUrl(
   if (customDomain && customDomain.trim()) {
     return `https://${customDomain.trim().replace(/^https?:\/\//, "")}`;
   }
-  const base = (
+  const cleanOrigin = (
     originOverride ||
     process.env.NEXT_PUBLIC_APP_URL ||
-    "http://localhost:3000"
+    "https://dawaup.in"
   ).replace(/\/$/, "");
-  return `${base}/${slug}`;
+  const isLocalOrPreview =
+    cleanOrigin.includes("localhost") ||
+    cleanOrigin.includes("127.0.0.1") ||
+    cleanOrigin.endsWith(".netlify.app") ||
+    cleanOrigin.endsWith(".netlify.live") ||
+    cleanOrigin.endsWith(".vercel.app");
+
+  if (isLocalOrPreview) {
+    return `${cleanOrigin}/${slug}`;
+  }
+
+  return getSubdomainDisplayUrl(slug);
 }
 
 export function getSubdomainDisplayUrl(slug: string): string {
-  const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "dawaup.in";
+  const rootDomain = (process.env.NEXT_PUBLIC_ROOT_DOMAIN || "dawaup.in")
+    .replace(/^https?:\/\//, "")
+    .replace(/\/$/, "")
+    .toLowerCase();
   return `https://${slug}.${rootDomain}`;
 }
 

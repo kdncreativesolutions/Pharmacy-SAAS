@@ -268,17 +268,17 @@ async function ensureUniqueSlug(desired: string): Promise<string> {
         .eq("slug", candidate)
         .maybeSingle();
       if (!data) return candidate;
-      candidate = `${base}-${i + 2}`;
+      candidate = `${base}${i + 2}`;
     }
-    return `${base}-${Date.now().toString(36)}`;
+    return `${base}${Date.now().toString(36)}`;
   }
 
   const db = await readLocalDb();
   const existing = new Set(db.shops.map((s) => s.slug));
   if (!existing.has(base)) return base;
   let i = 2;
-  while (existing.has(`${base}-${i}`)) i++;
-  return `${base}-${i}`;
+  while (existing.has(`${base}${i}`)) i++;
+  return `${base}${i}`;
 }
 
 // ============================================================================

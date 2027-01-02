@@ -38,10 +38,16 @@ async function sendViaEmailJs(
   const { serviceId, publicKey, privateKey } = getEmailJsBaseConfig();
 
   if (!serviceId || !publicKey || !templateId) {
+    const missing = [
+      !serviceId && "EMAILJS_SERVICE_ID",
+      !publicKey && "EMAILJS_PUBLIC_KEY",
+      !templateId && "EMAILJS_ADMIN_TEMPLATE_ID/EMAILJS_APPROVAL_TEMPLATE_ID",
+    ].filter(Boolean);
+    console.error("EmailJS skipped — missing env vars:", missing.join(", "));
     return {
       sent: false,
       skipped: true,
-      error: "EmailJS environment variables are not configured yet.",
+      error: `EmailJS environment variables are missing: ${missing.join(", ")}`,
     };
   }
 
@@ -71,6 +77,7 @@ async function sendViaEmailJs(
       };
     }
 
+    console.log("EmailJS sent successfully:", { serviceId, templateId });
     return { sent: true };
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Network error";

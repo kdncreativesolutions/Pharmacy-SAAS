@@ -206,10 +206,18 @@ export function AdminShopDetailClient({
     return appBaseUrl.replace(/\/$/, "");
   }, [appBaseUrl]);
 
+  const subdomainUrl = `https://${shop.slug}.${rootDomain}`;
+  const isLocalOrPreviewOrigin =
+    resolvedOrigin.includes("localhost") ||
+    resolvedOrigin.includes("127.0.0.1") ||
+    resolvedOrigin.endsWith(".netlify.app") ||
+    resolvedOrigin.endsWith(".netlify.live") ||
+    resolvedOrigin.endsWith(".vercel.app");
   const liveUrl = shop.custom_domain
     ? `https://${shop.custom_domain.replace(/^https?:\/\//, "")}`
-    : `${resolvedOrigin}/${shop.slug}`;
-  const subdomainUrl = `https://${shop.slug}.${rootDomain}`;
+    : isLocalOrPreviewOrigin
+      ? `${resolvedOrigin}/${shop.slug}`
+      : subdomainUrl;
   const theme = getShopTheme(shop.template);
   const features = getPlanFeatures(shop.plan_tier);
   const paused = isShopPaused(shop);
