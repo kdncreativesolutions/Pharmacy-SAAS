@@ -1,11 +1,15 @@
-import Link from "next/link";
-import { notFound } from "next/navigation";
+import { headers } from "next/headers";
 import { ArrowLeft, Lock, MessageCircle } from "lucide-react";
 import { PortalClient } from "@/components/PortalClient";
 import { getPortalSession } from "@/lib/auth";
 import { getShopBySlug, listMedicines } from "@/lib/db";
-import { buildAgencyWhatsAppUrl, getPlanFeatures } from "@/lib/defaults";
+import {
+  buildAgencyWhatsAppUrl,
+  getPlanFeatures,
+  getShopPublicUrl,
+} from "@/lib/defaults";
 
+import { notFound } from "next/navigation";
 export const dynamic = "force-dynamic";
 
 export default async function ShopOwnerPortalPage({
@@ -18,6 +22,14 @@ export default async function ShopOwnerPortalPage({
   if (!shop) {
     notFound();
   }
+
+  const h = await headers();
+  const host = (h.get("x-forwarded-host") || h.get("host") || "").trim();
+  const proto =
+    h.get("x-forwarded-proto") ||
+    (host.includes("localhost") || host.includes("127.0.0.1") ? "http" : "https");
+  const origin = host ? `${proto}://${host}` : undefined;
+  const publicStoreUrl = getShopPublicUrl(shop.slug, shop.custom_domain, origin);
 
   const features = getPlanFeatures(shop.plan_tier);
 
@@ -65,13 +77,13 @@ export default async function ShopOwnerPortalPage({
             </a>
 
             <div className="pt-1">
-              <Link
-                href={`/${shop.slug}`}
+              <a
+                href={publicStoreUrl}
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-emerald-700"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 Back to public store page
-              </Link>
+              </a>
             </div>
           </div>
         </div>

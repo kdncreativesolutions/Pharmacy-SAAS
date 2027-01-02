@@ -7,9 +7,9 @@ export const metadata: Metadata = {
   description:
     "Dynamic multi-tenant public disclosure websites, Counter QR standees, and weekly stock portals for Uttar Pradesh retail medical stores and hospital pharmacies.",
   icons: {
-    icon: [{ url: "/icon.png", type: "image/png" }],
-    shortcut: "/icon.png",
-    apple: "/icon.png",
+    icon: [{ url: "/dawaup-favicon.png", type: "image/png" }],
+    shortcut: "/dawaup-favicon.png",
+    apple: "/dawaup-favicon.png",
   },
 };
 

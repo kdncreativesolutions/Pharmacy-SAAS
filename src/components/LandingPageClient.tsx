@@ -593,7 +593,7 @@ export function LandingPageClient() {
                     </li>
                     <li className="flex items-start gap-2.5">
                       <span className="text-emerald-600 font-bold shrink-0">✓</span>{" "}
-                      <span>{isHi ? "काउंटर QR कोड (प्रिंटेबल PDF किट)" : "Counter QR Code (Printable PDF Kit)"}</span>
+                      <span>{isHi ? "प्रिंटेबल A4 QR" : "Printable A4 QR"}</span>
                     </li>
                   </ul>
                 </div>
@@ -640,10 +640,6 @@ export function LandingPageClient() {
                     <li className="flex items-start gap-2.5">
                       <span className="text-emerald-600 font-bold">✓</span>{" "}
                       {isHi ? "CSV/HMS सिंक + डाउनलोड योग्य ऑडिट लॉग" : "CSV/HMS sync + downloadable audit logs"}
-                    </li>
-                    <li className="flex items-start gap-2.5">
-                      <span className="text-emerald-600 font-bold">✓</span>{" "}
-                      {isHi ? "मल्टी-काउंटर QR किट (OPD, IPD, इमरजेंसी)" : "Multi-counter QR kit (OPD, IPD, Emergency)"}
                     </li>
                     <li className="flex items-start gap-2.5">
                       <span className="text-emerald-600 font-bold">✓</span>{" "}
@@ -748,8 +744,8 @@ export function LandingPageClient() {
                         [
                           isHi ? "काउंटर QR किट" : "Counter QR Kit",
                           isHi ? "प्रिंटेबल PDF (A4 + स्टीकर)" : "Printable PDF (A4 + sticker)",
-                          isHi ? "काउंटर QR कोड + PDF किट" : "Counter QR Code + PDF kit",
-                          isHi ? "मल्टी-काउंटर किट (OPD, IPD, इमरजेंसी)" : "Multi-counter kit (OPD, IPD, Emergency)",
+                          isHi ? "प्रिंटेबल A4 QR" : "Printable A4 QR",
+                          isHi ? "प्रिंटेबल A4 QR" : "Printable A4 QR",
                         ],
                         [
                           isHi ? "लाइव होने का समय" : "Go-Live Turnaround",

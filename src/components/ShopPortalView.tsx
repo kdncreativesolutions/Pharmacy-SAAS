@@ -3,9 +3,6 @@
 import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   Clock,
   FileText,
   Lock,
@@ -22,6 +19,7 @@ import { getDict } from "@/lib/i18n";
 import { getShopTheme } from "@/lib/themes";
 import type { Lang, Medicine, PublicShop } from "@/lib/types";
 import { QrPosterModal } from "./QrPosterModal";
+import { TablePagination } from "./TablePagination";
 
 interface ShopPortalViewProps {
   shop: PublicShop;
@@ -69,25 +67,10 @@ export function ShopPortalView({
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
   const safePage = Math.min(currentPage, totalPages);
   const startIdx = (safePage - 1) * pageSize;
-  const endIdx = Math.min(startIdx + pageSize, totalItems);
   const paginatedMedicines = useMemo(
     () => filteredMedicines.slice(startIdx, startIdx + pageSize),
     [filteredMedicines, startIdx, pageSize]
   );
-
-  const visiblePageNumbers = useMemo(() => {
-    if (totalPages <= 5) {
-      return Array.from({ length: totalPages }, (_, i) => i + 1);
-    }
-    const pages: (number | "ellipsis")[] = [1];
-    const start = Math.max(2, safePage - 1);
-    const end = Math.min(totalPages - 1, safePage + 1);
-    if (start > 2) pages.push("ellipsis");
-    for (let p = start; p <= end; p++) pages.push(p);
-    if (end < totalPages - 1) pages.push("ellipsis");
-    pages.push(totalPages);
-    return pages;
-  }, [safePage, totalPages]);
 
   function goToPage(page: number) {
     const next = Math.max(1, Math.min(page, totalPages));
@@ -611,92 +594,18 @@ export function ShopPortalView({
                     ))}
                   </div>
 
-                  {/* Pagination Bar */}
-                  <div className="mt-5 pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
-                      <span>
-                        {lang === "hi"
-                          ? `${startIdx + 1}–${endIdx} / कुल ${totalItems} दवाएं`
-                          : `Showing ${startIdx + 1}–${endIdx} of ${totalItems}`}
-                      </span>
-                      <label className="inline-flex items-center gap-1.5 font-semibold text-slate-700">
-                        <span>{lang === "hi" ? "प्रति पेज:" : "Per page:"}</span>
-                        <span className="relative inline-flex items-center">
-                          <select
-                            value={pageSize}
-                            onChange={(e) => {
-                              setPageSize(Number(e.target.value));
-                              setCurrentPage(1);
-                            }}
-                            aria-label="Medicines per page"
-                            className="appearance-none bg-white border border-slate-300 rounded-lg pl-2.5 pr-7 py-1.5 text-xs font-bold text-slate-800 cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-600/25 focus:border-emerald-600"
-                          >
-                            {[10, 20, 30, 50, 100].map((size) => (
-                              <option key={size} value={size}>
-                                {size}
-                              </option>
-                            ))}
-                          </select>
-                          <ChevronDown className="w-3.5 h-3.5 text-slate-500 pointer-events-none absolute right-2" />
-                        </span>
-                      </label>
-                    </div>
-
-                    {totalPages > 1 && (
-                      <div className="flex items-center gap-1 flex-wrap">
-                        <button
-                          type="button"
-                          onClick={() => goToPage(safePage - 1)}
-                          disabled={safePage <= 1}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition"
-                        >
-                          <ChevronLeft className="w-3.5 h-3.5" />
-                          {lang === "hi" ? "पिछला" : "Prev"}
-                        </button>
-                        {visiblePageNumbers.map((item, idx) =>
-                          item === "ellipsis" ? (
-                            <span
-                              key={`e-${idx}`}
-                              className="px-1.5 text-xs text-slate-400 select-none"
-                            >
-                              …
-                            </span>
-                          ) : (
-                            <button
-                              key={item}
-                              type="button"
-                              onClick={() => goToPage(item)}
-                              style={
-                                item === safePage
-                                  ? {
-                                      backgroundColor: theme.swatchPrimary,
-                                      borderColor: theme.swatchPrimary,
-                                      color: "#ffffff",
-                                    }
-                                  : undefined
-                              }
-                              className={`min-w-[2rem] h-8 px-2 rounded-lg border text-xs font-bold transition ${
-                                item === safePage
-                                  ? "shadow-sm"
-                                  : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
-                              }`}
-                            >
-                              {item}
-                            </button>
-                          )
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => goToPage(safePage + 1)}
-                          disabled={safePage >= totalPages}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition"
-                        >
-                          {lang === "hi" ? "अगला" : "Next"}
-                          <ChevronRight className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    )}
-                  </div>
+                  <TablePagination
+                    totalItems={totalItems}
+                    currentPage={safePage}
+                    pageSize={pageSize}
+                    onPageChange={goToPage}
+                    onPageSizeChange={(size) => {
+                      setPageSize(size);
+                      setCurrentPage(1);
+                    }}
+                    lang={lang}
+                    accentColor={theme.swatchPrimary}
+                  />
                 </>
               )}
             </div>
