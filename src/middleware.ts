@@ -7,6 +7,8 @@ const RESERVED_PREFIXES = [
   "/_next",
   "/uploads",
   "/favicon.ico",
+  "/icon.png",
+  "/apple-icon.png",
   "/robots.txt",
   "/sitemap.xml",
 ];
@@ -50,6 +52,6 @@ export function middleware(req: NextRequest) {
 export const config = {
   // Never run Edge Middleware on /admin, /api, /portal, /uploads, or static assets
   matcher: [
-    "/((?!_next/static|_next/image|favicon\\.ico|robots\\.txt|sitemap\\.xml|admin|api|portal|uploads).*)",
+    "/((?!_next/static|_next/image|favicon\\.ico|icon\\.png|apple-icon\\.png|robots\\.txt|sitemap\\.xml|admin|api|portal|uploads).*)",
   ],
 };

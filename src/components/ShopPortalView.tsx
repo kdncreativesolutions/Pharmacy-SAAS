@@ -1,8 +1,11 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   FileText,
   Lock,
@@ -36,7 +39,10 @@ export function ShopPortalView({
   const [lang, setLang] = useState<Lang>("en");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [pageSize, setPageSize] = useState<number>(10);
+  const [currentPage, setCurrentPage] = useState<number>(1);
   const [qrOpen, setQrOpen] = useState(false);
+  const stockSectionRef = useRef<HTMLDivElement | null>(null);
 
   const t = getDict(lang);
   // Color theme is strictly controlled from the Master Admin Panel (never exposed to public)
@@ -58,6 +64,36 @@ export function ShopPortalView({
       return matchStatus && matchQuery;
     });
   }, [initialMedicines, search, statusFilter]);
+
+  const totalItems = filteredMedicines.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIdx = (safePage - 1) * pageSize;
+  const endIdx = Math.min(startIdx + pageSize, totalItems);
+  const paginatedMedicines = useMemo(
+    () => filteredMedicines.slice(startIdx, startIdx + pageSize),
+    [filteredMedicines, startIdx, pageSize]
+  );
+
+  const visiblePageNumbers = useMemo(() => {
+    if (totalPages <= 5) {
+      return Array.from({ length: totalPages }, (_, i) => i + 1);
+    }
+    const pages: (number | "ellipsis")[] = [1];
+    const start = Math.max(2, safePage - 1);
+    const end = Math.min(totalPages - 1, safePage + 1);
+    if (start > 2) pages.push("ellipsis");
+    for (let p = start; p <= end; p++) pages.push(p);
+    if (end < totalPages - 1) pages.push("ellipsis");
+    pages.push(totalPages);
+    return pages;
+  }, [safePage, totalPages]);
+
+  function goToPage(page: number) {
+    const next = Math.max(1, Math.min(page, totalPages));
+    setCurrentPage(next);
+    stockSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   function renderStatusBadge(status: Medicine["status"]) {
     if (status === "Available") {
@@ -377,7 +413,10 @@ export function ShopPortalView({
             </div>
 
             {/* Searchable Medicine Stock Directory */}
-            <div className={`border p-4 sm:p-6 ${theme.card}`}>
+            <div
+              ref={stockSectionRef}
+              className={`border p-4 sm:p-6 scroll-mt-20 ${theme.card}`}
+            >
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
                 <div>
                   <h2 className="text-lg font-extrabold text-slate-900">
@@ -405,7 +444,10 @@ export function ShopPortalView({
                   <input
                     type="text"
                     value={search}
-                    onChange={(e) => setSearch(e.target.value)}
+                    onChange={(e) => {
+                      setSearch(e.target.value);
+                      setCurrentPage(1);
+                    }}
                     placeholder={t.searchPlaceholder}
                     className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none bg-slate-50/40"
                   />
@@ -424,7 +466,10 @@ export function ShopPortalView({
                       <button
                         key={val}
                         type="button"
-                        onClick={() => setStatusFilter(val)}
+                        onClick={() => {
+                          setStatusFilter(val);
+                          setCurrentPage(1);
+                        }}
                         style={
                           active
                             ? {
@@ -475,7 +520,7 @@ export function ShopPortalView({
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
-                        {filteredMedicines.map((m) => (
+                        {paginatedMedicines.map((m) => (
                           <tr
                             key={m.id}
                             className="hover:bg-slate-50/80 transition"
@@ -517,7 +562,7 @@ export function ShopPortalView({
 
                   {/* Mobile Stacked Cards */}
                   <div className="md:hidden space-y-2.5">
-                    {filteredMedicines.map((m) => (
+                    {paginatedMedicines.map((m) => (
                       <div
                         key={m.id}
                         className="p-3.5 rounded-xl border border-slate-200 bg-white shadow-sm space-y-2"
@@ -564,6 +609,93 @@ export function ShopPortalView({
                         )}
                       </div>
                     ))}
+                  </div>
+
+                  {/* Pagination Bar */}
+                  <div className="mt-5 pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+                      <span>
+                        {lang === "hi"
+                          ? `${startIdx + 1}–${endIdx} / कुल ${totalItems} दवाएं`
+                          : `Showing ${startIdx + 1}–${endIdx} of ${totalItems}`}
+                      </span>
+                      <label className="inline-flex items-center gap-1.5 font-semibold text-slate-700">
+                        <span>{lang === "hi" ? "प्रति पेज:" : "Per page:"}</span>
+                        <span className="relative inline-flex items-center">
+                          <select
+                            value={pageSize}
+                            onChange={(e) => {
+                              setPageSize(Number(e.target.value));
+                              setCurrentPage(1);
+                            }}
+                            aria-label="Medicines per page"
+                            className="appearance-none bg-white border border-slate-300 rounded-lg pl-2.5 pr-7 py-1.5 text-xs font-bold text-slate-800 cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-600/25 focus:border-emerald-600"
+                          >
+                            {[10, 20, 30, 50, 100].map((size) => (
+                              <option key={size} value={size}>
+                                {size}
+                              </option>
+                            ))}
+                          </select>
+                          <ChevronDown className="w-3.5 h-3.5 text-slate-500 pointer-events-none absolute right-2" />
+                        </span>
+                      </label>
+                    </div>
+
+                    {totalPages > 1 && (
+                      <div className="flex items-center gap-1 flex-wrap">
+                        <button
+                          type="button"
+                          onClick={() => goToPage(safePage - 1)}
+                          disabled={safePage <= 1}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition"
+                        >
+                          <ChevronLeft className="w-3.5 h-3.5" />
+                          {lang === "hi" ? "पिछला" : "Prev"}
+                        </button>
+                        {visiblePageNumbers.map((item, idx) =>
+                          item === "ellipsis" ? (
+                            <span
+                              key={`e-${idx}`}
+                              className="px-1.5 text-xs text-slate-400 select-none"
+                            >
+                              …
+                            </span>
+                          ) : (
+                            <button
+                              key={item}
+                              type="button"
+                              onClick={() => goToPage(item)}
+                              style={
+                                item === safePage
+                                  ? {
+                                      backgroundColor: theme.swatchPrimary,
+                                      borderColor: theme.swatchPrimary,
+                                      color: "#ffffff",
+                                    }
+                                  : undefined
+                              }
+                              className={`min-w-[2rem] h-8 px-2 rounded-lg border text-xs font-bold transition ${
+                                item === safePage
+                                  ? "shadow-sm"
+                                  : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                              }`}
+                            >
+                              {item}
+                            </button>
+                          )
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => goToPage(safePage + 1)}
+                          disabled={safePage >= totalPages}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition"
+                        >
+                          {lang === "hi" ? "अगला" : "Next"}
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </>
               )}
