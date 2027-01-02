@@ -160,7 +160,6 @@ export function AdminShopDetailClient({
   });
 
   const [stockFile, setStockFile] = useState<File | null>(null);
-  const [csvText, setCsvText] = useState("");
   const [csvMode, setCsvMode] = useState<"merge" | "append" | "replace">("merge");
 
   const [newMed, setNewMed] = useState({
@@ -374,28 +373,19 @@ export function AdminShopDetailClient({
   }
 
   async function handleImportSpreadsheet() {
-    if (!stockFile && !csvText.trim()) {
-      showToast("Select an Excel/CSV file or paste CSV rows first.", "err");
+    if (!stockFile) {
+      showToast("Select an Excel/CSV file first.", "err");
       return;
     }
     setSaving(true);
     try {
-      let res: Response;
-      if (stockFile) {
-        const fd = new FormData();
-        fd.append("file", stockFile);
-        fd.append("mode", csvMode);
-        res = await adminFetch(`/api/shops/${shop.slug}/import-csv`, {
-          method: "POST",
-          body: fd,
-        });
-      } else {
-        res = await adminFetch(`/api/shops/${shop.slug}/import-csv`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ csv: csvText, mode: csvMode }),
-        });
-      }
+      const fd = new FormData();
+      fd.append("file", stockFile);
+      fd.append("mode", csvMode);
+      const res = await adminFetch(`/api/shops/${shop.slug}/import-csv`, {
+        method: "POST",
+        body: fd,
+      });
       if (res.status === 401) return;
       const data = await res.json();
       if (!res.ok) {
@@ -411,7 +401,6 @@ export function AdminShopDetailClient({
         return;
       }
       setStockFile(null);
-      setCsvText("");
       setShop((prev) => ({ ...prev, stock_last_updated: data.stock_last_updated }));
       await refreshDetails();
       if (data.mode === "merge") {
@@ -1196,8 +1185,6 @@ export function AdminShopDetailClient({
                   </div>
                 </div>
               </div>
-
-              <textarea rows={2} value={csvText} onChange={(e) => setCsvText(e.target.value)} placeholder="Or paste CSV rows here (Brand,Generic,Manufacturer,PTR,PTC,MRP,Status)..." className="w-full p-3 rounded-xl border border-slate-300 text-xs font-mono" />
 
               <div className="flex justify-end">
                 <button type="button" onClick={() => void handleImportSpreadsheet()} disabled={saving} className="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white text-xs font-bold shadow-sm inline-flex items-center gap-1.5">

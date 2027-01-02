@@ -41,6 +41,11 @@ export default function AdminLoginPage() {
         setError(data.error || "Incorrect password. Please try again.");
         return;
       }
+      try {
+        window.sessionStorage.removeItem("dawaup_admin_exp");
+      } catch {
+        // Ignore storage errors
+      }
       router.push("/admin");
       router.refresh();
     } catch {

@@ -40,34 +40,101 @@ export function AdminShell({
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const IDLE_LIMIT_SECONDS = 20 * 60;
+  const EXP_STORAGE_KEY = "dawaup_admin_exp";
+  const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
 
-  // Automatic 15-minute idle session logout across all admin pages
+  // Automatic 20-minute session & idle countdown synced strictly with server cookie expiry
   useEffect(() => {
-    const IDLE_LIMIT_MS = 15 * 60 * 1000;
-    let timer: ReturnType<typeof setTimeout>;
+    let active = true;
+    let loggedOut = false;
+    let idleDeadline = Date.now() + IDLE_LIMIT_SECONDS * 1000;
+    let serverDeadline: number | null = null;
+
+    // Seed from sessionStorage for zero-flash continuity across refreshes/navigations
+    try {
+      const cached = Number(window.sessionStorage.getItem(EXP_STORAGE_KEY));
+      if (Number.isFinite(cached) && cached > Date.now()) {
+        serverDeadline = cached;
+      }
+    } catch {
+      // Ignore storage access errors
+    }
 
     const logout = async () => {
+      if (loggedOut) return;
+      loggedOut = true;
+      try {
+        window.sessionStorage.removeItem(EXP_STORAGE_KEY);
+      } catch {
+        // Ignore storage errors
+      }
       await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
       router.push("/admin/login?reason=timeout");
       router.refresh();
     };
 
-    const reset = () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => void logout(), IDLE_LIMIT_MS);
+    const updateRemaining = () => {
+      if (!active || loggedOut || serverDeadline === null) return;
+      const effectiveDeadline = Math.min(idleDeadline, serverDeadline);
+      const secs = Math.max(0, Math.ceil((effectiveDeadline - Date.now()) / 1000));
+      setRemainingSeconds(secs);
+      if (secs <= 0) {
+        void logout();
+      }
     };
+
+    const resetIdle = () => {
+      idleDeadline = Date.now() + IDLE_LIMIT_SECONDS * 1000;
+    };
+
+    // Always sync authoritative server cookie expiration (never resets to 20:00 on refresh)
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data) return;
+        if (!data.authenticated || typeof data.remainingSeconds !== "number") {
+          void logout();
+          return;
+        }
+        serverDeadline = Date.now() + data.remainingSeconds * 1000;
+        try {
+          window.sessionStorage.setItem(EXP_STORAGE_KEY, String(serverDeadline));
+        } catch {
+          // Ignore storage errors
+        }
+        updateRemaining();
+      })
+      .catch(() => {});
 
     const events = ["mousemove", "keydown", "click", "scroll", "touchstart"];
-    events.forEach((evt) => window.addEventListener(evt, reset, { passive: true }));
-    reset();
+    events.forEach((evt) => window.addEventListener(evt, resetIdle, { passive: true }));
+    const interval = setInterval(updateRemaining, 1000);
+    updateRemaining();
 
     return () => {
-      clearTimeout(timer);
-      events.forEach((evt) => window.removeEventListener(evt, reset));
+      active = false;
+      clearInterval(interval);
+      events.forEach((evt) => window.removeEventListener(evt, resetIdle));
     };
-  }, [router]);
+  }, [IDLE_LIMIT_SECONDS, router]);
+
+  const formattedCountdown =
+    remainingSeconds === null
+      ? "--:--"
+      : `${String(Math.floor(remainingSeconds / 60)).padStart(2, "0")}:${String(
+          remainingSeconds % 60
+        ).padStart(2, "0")}`;
+  const isCritical = remainingSeconds !== null && remainingSeconds <= 120;
+  const isWarning =
+    remainingSeconds !== null && !isCritical && remainingSeconds <= 300;
 
   async function handleLogout() {
+    try {
+      window.sessionStorage.removeItem(EXP_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
     await fetch("/api/auth/logout", { method: "POST" });
     router.push("/admin/login");
     router.refresh();
@@ -176,9 +243,22 @@ export function AdminShell({
               </span>
             )}
           </div>
-          <div className="flex items-center gap-2 text-slate-400">
-            <Clock className="w-3.5 h-3.5 shrink-0" />
-            <span>Auto-logout: 15 min idle</span>
+          <div
+            className={`flex items-center justify-between gap-2 ${
+              isCritical
+                ? "text-rose-300 font-bold"
+                : isWarning
+                  ? "text-amber-300 font-semibold"
+                  : "text-slate-300"
+            }`}
+          >
+            <span className="flex items-center gap-2">
+              <Clock className="w-3.5 h-3.5 shrink-0" />
+              <span>Session timeout</span>
+            </span>
+            <span className="font-mono tabular-nums font-bold">
+              {formattedCountdown}
+            </span>
           </div>
         </div>
 
@@ -250,11 +330,22 @@ export function AdminShell({
               </div>
             </div>
 
-            {headerActions && (
-              <div className="flex items-center gap-2 shrink-0">
-                {headerActions}
+            <div className="flex items-center gap-2 shrink-0">
+              <div
+                title="Admin session timeout (20 min)"
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold font-mono tabular-nums transition ${
+                  isCritical
+                    ? "bg-rose-50 border-rose-300 text-rose-700 animate-pulse"
+                    : isWarning
+                      ? "bg-amber-50 border-amber-300 text-amber-800"
+                      : "bg-slate-50 border-slate-200 text-slate-700"
+                }`}
+              >
+                <Clock className="w-3.5 h-3.5 shrink-0" />
+                <span>{formattedCountdown}</span>
               </div>
-            )}
+              {headerActions}
+            </div>
           </div>
         </header>
 

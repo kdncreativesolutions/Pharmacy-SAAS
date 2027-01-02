@@ -1,6 +1,6 @@
 /**
  * Wrapper around fetch for authenticated Admin Panel API requests.
- * Redirects straight to /admin/login?reason=timeout if the 15-min session expired (401).
+ * Redirects straight to /admin/login?reason=timeout if the 20-min session expired (401).
  */
 export async function adminFetch(
   input: RequestInfo | URL,

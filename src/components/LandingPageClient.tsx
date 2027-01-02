@@ -989,15 +989,26 @@ export function LandingPageClient() {
             </div>
           </div>
 
-          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
+          <div className="pt-6 pb-16 sm:pb-6 sm:pr-20 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
             <p className="text-[11px] text-slate-400 max-w-2xl leading-relaxed">
               {isHi
                 ? "अस्वीकरण: DawaUP एक निजी सेवा है। यह FSDA या किसी सरकारी विभाग द्वारा संचालित या प्रमाणित नहीं है।"
                 : "Disclaimer: DawaUP is a private service. It is not operated, approved, or certified by the Food Safety and Drug Administration (FSDA) or any government authority."}
             </p>
-            <p className="text-[11px] text-slate-400 font-semibold shrink-0">
-              © {new Date().getFullYear()} KDN Creative Solutions. All rights reserved.
-            </p>
+            <div className="text-[11px] text-slate-400 font-semibold shrink-0 space-y-1">
+              <p>
+                {isHi ? "डेवलप किया गया: " : "Developed by "}
+                <a
+                  href="https://www.kdncreativesolutions.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-emerald-400 hover:text-emerald-300 underline underline-offset-2 transition"
+                >
+                  KDN Creative Solutions
+                </a>
+              </p>
+              <p>© {new Date().getFullYear()} KDN Creative Solutions. All rights reserved.</p>
+            </div>
           </div>
         </div>
       </footer>
