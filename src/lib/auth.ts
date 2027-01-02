@@ -69,7 +69,7 @@ function readToken<T>(token: string | undefined): T | null {
   }
 }
 
-export const ADMIN_SESSION_TTL_SECONDS = 60 * 15; // 15 minutes
+export const ADMIN_SESSION_TTL_SECONDS = 60 * 20; // 20 minutes
 
 export function createAdminSessionToken(): string {
   return createToken({ role: "admin" }, ADMIN_SESSION_TTL_SECONDS);
@@ -84,6 +84,14 @@ export async function isAdminAuthenticated(): Promise<boolean> {
   const token = store.get(ADMIN_COOKIE_NAME)?.value;
   const data = readToken<{ role?: string }>(token);
   return data?.role === "admin";
+}
+
+export async function getAdminSessionRemainingSeconds(): Promise<number> {
+  const store = await cookies();
+  const token = store.get(ADMIN_COOKIE_NAME)?.value;
+  const data = readToken<{ role?: string; exp?: number }>(token);
+  if (!data || data.role !== "admin" || !data.exp) return 0;
+  return Math.max(0, data.exp - Math.floor(Date.now() / 1000));
 }
 
 export async function getPortalSession(

@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
       sameSite: "lax",
       secure: isHttps,
       path: "/",
-      maxAge: ADMIN_SESSION_TTL_SECONDS, // 15 minutes
+      maxAge: ADMIN_SESSION_TTL_SECONDS, // 20 minutes
     });
     return res;
   } catch {
