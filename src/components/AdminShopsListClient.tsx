@@ -18,6 +18,7 @@ import {
   daysUntilRenewal,
   formatIndianDate,
   getShopDisplayStatus,
+  getShopPublicUrl,
   getShopTypeBadge,
 } from "@/lib/defaults";
 import { getShopTheme } from "@/lib/themes";
@@ -315,7 +316,7 @@ export function AdminShopsListClient({
                           {s.name}
                         </Link>
                         <div className="text-[11px] text-slate-500 font-mono">
-                          {s.city} • /{s.slug}
+                          {s.city} • {getShopPublicUrl(s.slug, s.custom_domain).replace(/^https?:\/\//, "")}
                         </div>
                       </td>
                       <td className="py-3.5 px-3 whitespace-nowrap">
@@ -410,14 +411,15 @@ export function AdminShopsListClient({
                             </>
                           )}
                         </button>
-                        <Link
-                          href={`/${s.slug}`}
+                        <a
+                          href={getShopPublicUrl(s.slug, s.custom_domain)}
                           target="_blank"
+                          rel="noopener noreferrer"
                           className="px-2 py-1.5 rounded-lg bg-[#0A2240] hover:bg-slate-800 text-white inline-flex items-center"
-                          title="Open live website"
+                          title={`Open ${getShopPublicUrl(s.slug, s.custom_domain)}`}
                         >
                           <ExternalLink className="w-3.5 h-3.5" />
-                        </Link>
+                        </a>
                         <button
                           type="button"
                           onClick={() => void handleDelete(s)}

@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
-import Link from "next/link";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -18,8 +17,10 @@ import {
   buildAgencyWhatsAppUrl,
   formatIndianDate,
   getPlanFeatures,
+  getShopPublicUrl,
 } from "@/lib/defaults";
 import type { Medicine, MedicineStatus, PlanTier } from "@/lib/types";
+import { TablePagination } from "./TablePagination";
 
 interface PortalClientProps {
   slug: string;
@@ -60,6 +61,9 @@ export function PortalClient({
   const [lastUpdated, setLastUpdated] = useState(initialLastUpdated);
   const [medicines, setMedicines] = useState<Medicine[]>(initialMedicines);
   const [search, setSearch] = useState("");
+  const [pageSize, setPageSize] = useState<number>(10);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const listTopRef = useRef<HTMLDivElement | null>(null);
   const [stockFile, setStockFile] = useState<File | null>(null);
   const [uploadMode, setUploadMode] = useState<"merge" | "append" | "replace">("merge");
   const [uploading, setUploading] = useState(false);
@@ -191,14 +195,36 @@ export function PortalClient({
     setMedicines([]);
   }
 
-  const filtered = medicines.filter((m) => {
+  const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return true;
-    return (
-      m.brand.toLowerCase().includes(q) ||
-      m.generic_salt.toLowerCase().includes(q)
+    if (!q) return medicines;
+    return medicines.filter(
+      (m) =>
+        m.brand.toLowerCase().includes(q) ||
+        m.generic_salt.toLowerCase().includes(q)
     );
-  });
+  }, [medicines, search]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedMedicines = useMemo(
+    () => filtered.slice((safePage - 1) * pageSize, safePage * pageSize),
+    [filtered, safePage, pageSize]
+  );
+
+  // Always point "View Live Page" / "Back to store" to the subdomain URL (e.g. https://neerpharma.dawaup.in)
+  // in production, while keeping localhost / preview paths working during dev.
+  const [liveStoreHref, setLiveStoreHref] = useState<string>(() =>
+    getShopPublicUrl(slug)
+  );
+  useEffect(() => {
+    setLiveStoreHref(getShopPublicUrl(slug, null, window.location.origin));
+  }, [slug]);
+
+  function handlePortalPageChange(page: number) {
+    setCurrentPage(Math.max(1, Math.min(page, totalPages)));
+    listTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   if (!authenticated) {
     return (
@@ -301,13 +327,13 @@ export function PortalClient({
             </div>
           </form>
 
-          <Link
-            href={`/${slug}`}
+          <a
+            href={liveStoreHref}
             className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-emerald-700"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Back to public store page
-          </Link>
+          </a>
         </div>
       </div>
     );
@@ -324,12 +350,12 @@ export function PortalClient({
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <Link
-              href={`/${slug}`}
+            <a
+              href={liveStoreHref}
               className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >
               View Live Page →
-            </Link>
+            </a>
             <button
               type="button"
               onClick={() => void handlePortalLogout()}
@@ -475,13 +501,19 @@ export function PortalClient({
         )}
 
         {/* Toggle List */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+        <div
+          ref={listTopRef}
+          className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 scroll-mt-20"
+        >
           <div className="relative mb-4">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setCurrentPage(1);
+              }}
               placeholder="Search medicine to toggle ON/OFF..."
               className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 outline-none"
             />
@@ -490,35 +522,54 @@ export function PortalClient({
             Use the status dropdown on any medicine to update availability instantly.
           </p>
 
-          <div className="divide-y divide-slate-100">
-            {filtered.map((m) => (
-              <div
-                key={m.id}
-                className="py-3 flex items-center justify-between gap-3"
-              >
-                <div className="min-w-0">
-                  <div className="font-bold text-sm text-slate-900 truncate">
-                    {m.brand}
+          {filtered.length === 0 ? (
+            <div className="py-8 text-center text-xs text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-300">
+              No medicines match your search.
+            </div>
+          ) : (
+            <>
+              <div className="divide-y divide-slate-100">
+                {paginatedMedicines.map((m) => (
+                  <div
+                    key={m.id}
+                    className="py-3 flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-bold text-sm text-slate-900 truncate">
+                        {m.brand}
+                      </div>
+                      <div className="text-xs text-slate-500 truncate">
+                        {m.generic_salt}
+                      </div>
+                    </div>
+                    <select
+                      value={m.status}
+                      onChange={(e) =>
+                        void handleChangeStatus(m, e.target.value as MedicineStatus)
+                      }
+                      className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold border outline-none cursor-pointer ${statusSelectClass(m.status)}`}
+                    >
+                      <option value="Available">Available</option>
+                      <option value="Low Stock">Low Stock</option>
+                      <option value="Out of Stock">Out of Stock</option>
+                      <option value="-">-</option>
+                    </select>
                   </div>
-                  <div className="text-xs text-slate-500 truncate">
-                    {m.generic_salt}
-                  </div>
-                </div>
-                <select
-                  value={m.status}
-                  onChange={(e) =>
-                    void handleChangeStatus(m, e.target.value as MedicineStatus)
-                  }
-                  className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold border outline-none cursor-pointer ${statusSelectClass(m.status)}`}
-                >
-                  <option value="Available">Available</option>
-                  <option value="Low Stock">Low Stock</option>
-                  <option value="Out of Stock">Out of Stock</option>
-                  <option value="-">-</option>
-                </select>
+                ))}
               </div>
-            ))}
-          </div>
+              <TablePagination
+                totalItems={filtered.length}
+                currentPage={safePage}
+                pageSize={pageSize}
+                onPageChange={handlePortalPageChange}
+                onPageSizeChange={(size) => {
+                  setPageSize(size);
+                  setCurrentPage(1);
+                }}
+                accentColor="#047857"
+              />
+            </>
+          )}
         </div>
       </div>
 

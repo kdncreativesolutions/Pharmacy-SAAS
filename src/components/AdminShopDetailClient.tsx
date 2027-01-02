@@ -43,6 +43,7 @@ import type {
 } from "@/lib/types";
 import { AdminShell } from "./AdminShell";
 import { QrPosterModal } from "./QrPosterModal";
+import { TablePagination } from "./TablePagination";
 
 interface AdminShopDetailClientProps {
   initialShop: PublicShop;
@@ -129,6 +130,8 @@ export function AdminShopDetailClient({
   const [auditLoading, setAuditLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<ShopTab>("overview");
   const [stockSearch, setStockSearch] = useState("");
+  const [medPage, setMedPage] = useState(1);
+  const [medPageSize, setMedPageSize] = useState(10);
   const [qrOpen, setQrOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<{ msg: string; kind: "ok" | "err" } | null>(null);
@@ -200,6 +203,17 @@ export function AdminShopDetailClient({
         m.manufacturer.toLowerCase().includes(q)
     );
   }, [medicines, stockSearch]);
+
+  const totalMedPages = Math.max(1, Math.ceil(filteredMedicines.length / medPageSize));
+  const safeMedPage = Math.min(medPage, totalMedPages);
+  const paginatedMedicines = useMemo(
+    () =>
+      filteredMedicines.slice(
+        (safeMedPage - 1) * medPageSize,
+        safeMedPage * medPageSize
+      ),
+    [filteredMedicines, safeMedPage, medPageSize]
+  );
 
   const resolvedOrigin = useMemo(() => {
     if (typeof window !== "undefined") return window.location.origin;
@@ -508,7 +522,7 @@ export function AdminShopDetailClient({
       backend={backend}
       pendingLeadsCount={pendingLeadsCount}
       pageTitle={shop.name}
-      pageSubtitle={`/${shop.slug} • ${theme.name}`}
+      pageSubtitle={`${liveUrl.replace(/^https?:\/\//, "")} • ${theme.name}`}
       backHref="/admin/shops"
       backLabel="All Shops"
     >
@@ -577,14 +591,15 @@ export function AdminShopDetailClient({
                 <CheckCircle2 className="w-4 h-4" />
                 Confirm Today
               </button>
-              <Link
-                href={`/${shop.slug}`}
+              <a
+                href={liveUrl}
                 target="_blank"
+                rel="noopener noreferrer"
                 className="px-3.5 py-2 rounded-xl bg-[#0A2240] hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5"
               >
                 Open
                 <ExternalLink className="w-3.5 h-3.5" />
-              </Link>
+              </a>
               <button
                 type="button"
                 onClick={() => void handleDeleteShop()}
@@ -1197,7 +1212,7 @@ export function AdminShopDetailClient({
                 <h3 className="text-base font-extrabold text-[#0A2240]">
                   Medicine Directory ({medicines.length})
                 </h3>
-                <input type="text" value={stockSearch} onChange={(e) => setStockSearch(e.target.value)} placeholder="Filter medicines..." className="w-full sm:w-64 px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                <input type="text" value={stockSearch} onChange={(e) => { setStockSearch(e.target.value); setMedPage(1); }} placeholder="Filter medicines..." className="w-full sm:w-64 px-3 py-2 rounded-xl border border-slate-300 text-xs" />
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-6 gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
@@ -1223,7 +1238,8 @@ export function AdminShopDetailClient({
                   No medicines added yet. Upload an Excel/CSV file or add a medicine above.
                 </div>
               ) : (
-                <div className="overflow-x-auto max-h-[500px] overflow-y-auto">
+                <>
+                <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
                       <tr className="border-b border-slate-200 text-slate-500 uppercase bg-slate-50/50">
@@ -1234,7 +1250,7 @@ export function AdminShopDetailClient({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {filteredMedicines.map((m) => (
+                      {paginatedMedicines.map((m) => (
                         <tr key={m.id} className="hover:bg-slate-50">
                           <td className="py-2.5 pr-3 pl-2">
                             <div className="font-bold text-slate-900">{m.brand}</div>
@@ -1275,6 +1291,18 @@ export function AdminShopDetailClient({
                     </tbody>
                   </table>
                 </div>
+                <TablePagination
+                  totalItems={filteredMedicines.length}
+                  currentPage={safeMedPage}
+                  pageSize={medPageSize}
+                  onPageChange={(page) => setMedPage(Math.max(1, Math.min(page, totalMedPages)))}
+                  onPageSizeChange={(size) => {
+                    setMedPageSize(size);
+                    setMedPage(1);
+                  }}
+                  accentColor="#0A2240"
+                />
+                </>
               )}
             </div>
           </div>

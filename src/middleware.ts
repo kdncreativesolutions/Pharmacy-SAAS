@@ -7,6 +7,7 @@ const RESERVED_PREFIXES = [
   "/_next",
   "/uploads",
   "/favicon.ico",
+  "/dawaup-favicon.png",
   "/icon.png",
   "/apple-icon.png",
   "/robots.txt",
@@ -40,6 +41,17 @@ export function middleware(req: NextRequest) {
   ) {
     const subdomain = host.slice(0, -1 * (rootDomain.length + 1));
     if (subdomain && !subdomain.includes(".") && subdomain !== "www") {
+      // Prevent double-slug URLs like neerpharma.dawaup.in/neerpharma -> 404
+      if (pathname === `/${subdomain}`) {
+        const cleanUrl = req.nextUrl.clone();
+        cleanUrl.pathname = "/";
+        return NextResponse.redirect(cleanUrl, 302);
+      }
+      if (pathname.startsWith(`/${subdomain}/`)) {
+        const cleanUrl = req.nextUrl.clone();
+        cleanUrl.pathname = pathname.slice(subdomain.length + 1) || "/";
+        return NextResponse.redirect(cleanUrl, 302);
+      }
       const url = req.nextUrl.clone();
       url.pathname = pathname === "/" ? `/${subdomain}` : `/${subdomain}${pathname}`;
       return NextResponse.rewrite(url);
@@ -52,6 +64,6 @@ export function middleware(req: NextRequest) {
 export const config = {
   // Never run Edge Middleware on /admin, /api, /portal, /uploads, or static assets
   matcher: [
-    "/((?!_next/static|_next/image|favicon\\.ico|icon\\.png|apple-icon\\.png|robots\\.txt|sitemap\\.xml|admin|api|portal|uploads).*)",
+    "/((?!_next/static|_next/image|favicon\\.ico|dawaup-favicon\\.png|icon\\.png|apple-icon\\.png|robots\\.txt|sitemap\\.xml|admin|api|portal|uploads).*)",
   ],
 };

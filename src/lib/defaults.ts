@@ -333,7 +333,7 @@ export function getPlanFeatures(planTier: PlanTier): PlanFeatures {
       fullPtrPtc: true,
       auditReadyLogs: true,
       managedWhatsAppUpload: true,
-      qrKitLabel: "Multi-counter kit (OPD, IPD, Emergency)",
+      qrKitLabel: "Printable A4 QR",
       turnaround: "48–72 hours",
     };
   }
@@ -346,7 +346,7 @@ export function getPlanFeatures(planTier: PlanTier): PlanFeatures {
       fullPtrPtc: false,
       auditReadyLogs: false,
       managedWhatsAppUpload: true,
-      qrKitLabel: "Counter QR Code (Printable PDF kit)",
+      qrKitLabel: "Printable A4 QR",
       turnaround: "Within 24 hours",
     };
   }
