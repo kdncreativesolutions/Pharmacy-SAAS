@@ -346,7 +346,7 @@ export function getPlanFeatures(planTier: PlanTier): PlanFeatures {
       fullPtrPtc: false,
       auditReadyLogs: false,
       managedWhatsAppUpload: true,
-      qrKitLabel: "1 printed acrylic tabletop standee + PDF kit",
+      qrKitLabel: "Counter QR Code (Printable PDF kit)",
       turnaround: "Within 24 hours",
     };
   }

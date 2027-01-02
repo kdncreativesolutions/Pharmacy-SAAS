@@ -155,19 +155,19 @@ export function LandingPageClient() {
 
                   <div className="p-4 space-y-3 bg-slate-50 border-t border-slate-200">
                     <div className="grid grid-cols-2 gap-2.5">
-                      <div className="p-3 rounded-xl bg-white border border-slate-300 shadow-sm">
+                      <div className="min-w-0 p-3 rounded-xl bg-white border border-slate-300 shadow-sm">
                         <div className="text-[10px] font-bold uppercase text-slate-500">
                           {isHi ? "ड्रग लाइसेंस" : "Drug Licence"}
                         </div>
-                        <div className="text-xs font-mono font-bold text-[#0A2240] mt-0.5">
+                        <div className="text-[11px] sm:text-xs font-mono font-bold text-[#0A2240] mt-0.5 break-all leading-snug">
                           UP32/20/2024/019482
                         </div>
                       </div>
-                      <div className="p-3 rounded-xl bg-white border border-slate-300 shadow-sm">
+                      <div className="min-w-0 p-3 rounded-xl bg-white border border-slate-300 shadow-sm">
                         <div className="text-[10px] font-bold uppercase text-slate-500">
                           {isHi ? "फार्मासिस्ट" : "Pharmacist"}
                         </div>
-                        <div className="text-xs font-bold text-[#0A2240] mt-0.5">
+                        <div className="text-[11px] sm:text-xs font-bold text-[#0A2240] mt-0.5 break-words leading-snug">
                           Anurag Mishra
                         </div>
                         <div className="text-[10px] font-mono font-semibold text-emerald-700">
@@ -564,34 +564,36 @@ export function LandingPageClient() {
                   </p>
                   <ul className="mt-6 space-y-3 text-sm text-slate-700">
                     <li className="flex items-start gap-2.5">
-                      <span className="text-emerald-600 font-bold">✓</span>{" "}
-                      {isHi ? (
-                        "स्टोर के नाम से खुद का .in डोमेन"
-                      ) : (
-                        <>
-                          Dedicated{" "}
-                          <code className="text-xs bg-slate-100 px-1 py-0.5 rounded">
-                            .in
-                          </code>{" "}
-                          domain in store&apos;s name
-                        </>
-                      )}
+                      <span className="text-emerald-600 font-bold shrink-0">✓</span>
+                      <span>
+                        {isHi ? (
+                          "स्टोर के नाम से खुद का .in डोमेन"
+                        ) : (
+                          <>
+                            Dedicated{" "}
+                            <code className="text-xs bg-slate-100 px-1 py-0.5 rounded">
+                              .in
+                            </code>{" "}
+                            domain in store&apos;s name
+                          </>
+                        )}
+                      </span>
                     </li>
                     <li className="flex items-start gap-2.5">
-                      <span className="text-emerald-600 font-bold">✓</span>{" "}
-                      {isHi ? "हिन्दी + इंग्लिश द्विभाषी टॉगल" : "Hindi + English bilingual toggle"}
+                      <span className="text-emerald-600 font-bold shrink-0">✓</span>{" "}
+                      <span>{isHi ? "हिन्दी + इंग्लिश द्विभाषी टॉगल" : "Hindi + English bilingual toggle"}</span>
                     </li>
                     <li className="flex items-start gap-2.5">
-                      <span className="text-emerald-600 font-bold">✓</span>{" "}
-                      {isHi ? "Marg / Vyapar / Tally CSV व Excel पार्सर" : "Marg / Vyapar / Tally CSV stock parser"}
+                      <span className="text-emerald-600 font-bold shrink-0">✓</span>{" "}
+                      <span>{isHi ? "Marg / Vyapar / Tally CSV व Excel पार्सर" : "Marg / Vyapar / Tally CSV stock parser"}</span>
                     </li>
                     <li className="flex items-start gap-2.5">
-                      <span className="text-emerald-600 font-bold">✓</span>{" "}
-                      {isHi ? "मैनेज्ड व्हाट्सएप अपडेट सपोर्ट" : "Managed WhatsApp fallback upload"}
+                      <span className="text-emerald-600 font-bold shrink-0">✓</span>{" "}
+                      <span>{isHi ? "मैनेज्ड व्हाट्सएप अपडेट सपोर्ट" : "Managed WhatsApp fallback upload"}</span>
                     </li>
                     <li className="flex items-start gap-2.5">
-                      <span className="text-emerald-600 font-bold">✓</span>{" "}
-                      {isHi ? "1 प्रिंटेड एक्रिलिक काउंटर QR स्टैंडी" : "1 Printed Acrylic Counter QR Standee"}
+                      <span className="text-emerald-600 font-bold shrink-0">✓</span>{" "}
+                      <span>{isHi ? "काउंटर QR कोड (प्रिंटेबल PDF किट)" : "Counter QR Code (Printable PDF Kit)"}</span>
                     </li>
                   </ul>
                 </div>
@@ -746,7 +748,7 @@ export function LandingPageClient() {
                         [
                           isHi ? "काउंटर QR किट" : "Counter QR Kit",
                           isHi ? "प्रिंटेबल PDF (A4 + स्टीकर)" : "Printable PDF (A4 + sticker)",
-                          isHi ? "1 एक्रिलिक स्टैंडी + PDF किट" : "1 printed acrylic standee + PDF kit",
+                          isHi ? "काउंटर QR कोड + PDF किट" : "Counter QR Code + PDF kit",
                           isHi ? "मल्टी-काउंटर किट (OPD, IPD, इमरजेंसी)" : "Multi-counter kit (OPD, IPD, Emergency)",
                         ],
                         [

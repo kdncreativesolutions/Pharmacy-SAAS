@@ -421,10 +421,11 @@ export function AdminShopsListClient({
                         <button
                           type="button"
                           onClick={() => void handleDelete(s)}
-                          className="px-2 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 inline-flex items-center"
-                          title="Delete pharmacy"
+                          className="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 font-bold inline-flex items-center gap-1"
+                          title="Delete pharmacy without publishing"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
+                          Delete
                         </button>
                       </td>
                     </tr>

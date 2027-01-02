@@ -638,23 +638,33 @@ export function AdminShopDetailClient({
           <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
             <div className="md:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
               {pending && (
-                <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-xs font-semibold text-amber-900 flex items-center justify-between gap-3">
+                <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-xs font-semibold text-amber-900 flex flex-wrap items-center justify-between gap-2.5">
                   <span className="flex items-center gap-2">
                     <AlertTriangle className="w-4 h-4 shrink-0" />
                     Pending approval — visitors cannot view this store until published.
                   </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void handleSaveDetails({
-                        is_published: true,
-                        subscription_status: "active",
-                      })
-                    }
-                    className="shrink-0 px-3 py-1.5 rounded-lg bg-emerald-700 text-white font-bold"
-                  >
-                    Publish Live
-                  </button>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteShop()}
+                      className="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-bold inline-flex items-center gap-1"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      Delete
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void handleSaveDetails({
+                          is_published: true,
+                          subscription_status: "active",
+                        })
+                      }
+                      className="px-3 py-1.5 rounded-lg bg-emerald-700 text-white font-bold"
+                    >
+                      Publish Live
+                    </button>
+                  </div>
                 </div>
               )}
               {paused && (
