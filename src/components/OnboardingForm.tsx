@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   AlertCircle,
   Check,
+  ChevronDown,
   Copy,
   Download,
   ExternalLink,
@@ -315,14 +316,17 @@ export function OnboardingForm({ selectedPlan, planTrigger }: OnboardingFormProp
             <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
               Shop Type *
             </label>
-            <select
-              value={form.shop_type}
-              onChange={(e) => setField("shop_type", e.target.value)}
-              className={inputClass("shop_type")}
-            >
-              <option value="retail">Retail Medical Store</option>
-              <option value="hospital">Hospital Pharmacy (PTR / PTC)</option>
-            </select>
+            <div className="relative">
+              <select
+                value={form.shop_type}
+                onChange={(e) => setField("shop_type", e.target.value)}
+                className={`${inputClass("shop_type")} appearance-none pr-10 cursor-pointer truncate`}
+              >
+                <option value="retail">Retail Medical Store</option>
+                <option value="hospital">Hospital Pharmacy (PTR/PTC)</option>
+              </select>
+              <ChevronDown className="w-4 h-4 text-slate-500 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
+            </div>
           </div>
 
           <div>
@@ -473,26 +477,29 @@ export function OnboardingForm({ selectedPlan, planTrigger }: OnboardingFormProp
             <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
               Plan Selection
             </label>
-            <select
-              value={form.plan_tier}
-              onChange={(e) => {
-                const nextPlan = e.target.value;
-                setForm((prev) => ({
-                  ...prev,
-                  plan_tier: nextPlan as "starter" | "autosync" | "enterprise",
-                  shop_type: nextPlan === "enterprise" ? "hospital" : prev.shop_type,
-                }));
-              }}
-              className={`${inputClass("plan_tier")} ${
-                planHighlight
-                  ? "border-emerald-600 ring-4 ring-emerald-200 bg-emerald-50"
-                  : ""
-              }`}
-            >
-              <option value="starter">Retail Starter — ₹2,999 / year</option>
-              <option value="autosync">Retail Auto-Sync — ₹5,999 / year</option>
-              <option value="enterprise">Hospital Enterprise — ₹14,999 / year</option>
-            </select>
+            <div className="relative">
+              <select
+                value={form.plan_tier}
+                onChange={(e) => {
+                  const nextPlan = e.target.value;
+                  setForm((prev) => ({
+                    ...prev,
+                    plan_tier: nextPlan as "starter" | "autosync" | "enterprise",
+                    shop_type: nextPlan === "enterprise" ? "hospital" : prev.shop_type,
+                  }));
+                }}
+                className={`${inputClass("plan_tier")} appearance-none pr-10 cursor-pointer truncate ${
+                  planHighlight
+                    ? "border-emerald-600 ring-4 ring-emerald-200 bg-emerald-50"
+                    : ""
+                }`}
+              >
+                <option value="starter">Retail Starter — ₹2,999/yr</option>
+                <option value="autosync">Retail Auto-Sync — ₹5,999/yr</option>
+                <option value="enterprise">Hospital Enterprise — ₹14,999/yr</option>
+              </select>
+              <ChevronDown className="w-4 h-4 text-slate-500 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
+            </div>
           </div>
 
           <div className="sm:col-span-2">
