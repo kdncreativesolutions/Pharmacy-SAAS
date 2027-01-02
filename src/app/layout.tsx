@@ -6,6 +6,11 @@ export const metadata: Metadata = {
   title: "DawaUP — Dynamic FSDA Pharmacy Compliance SaaS",
   description:
     "Dynamic multi-tenant public disclosure websites, Counter QR standees, and weekly stock portals for Uttar Pradesh retail medical stores and hospital pharmacies.",
+  icons: {
+    icon: [{ url: "/icon.png", type: "image/png" }],
+    shortcut: "/icon.png",
+    apple: "/icon.png",
+  },
 };
 
 export default function RootLayout({
